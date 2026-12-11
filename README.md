@@ -4,16 +4,6 @@ Your first class is in Lab 407. You know the room number, but which building is 
 
 The demo starts with a 3D campus map. Search for a room or tap a landmark, pick where you're starting, and follow the route to the building. For mapped rooms, you can then open the floor plan and see which corridor leads to the door.
 
-## What it looks like
-
-**Homepage**
-
-![PU Path homepage with shortcuts to open the campus map, find Lab 407, and find a washroom](docs/homepage.jpg)
-
-**Campus directions**
-
-![PU Path 3D campus map showing the walk from Main Gate to Academic Block, with directions to Lab 407](docs/campus-route.jpg)
-
 ## Try the demo
 
 1. On the homepage, choose **Try Lab 407**. The map opens with **Main Gate** as the starting point.
