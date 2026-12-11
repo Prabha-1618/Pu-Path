@@ -1,0 +1,14 @@
+:root {
+  font: 16px/1.45 Inter, system-ui, sans-serif;
+  color: #152440;
+  background: #e8edf3;
+  --blue: #2457e8;
+  --line: #e1e7ef;
+  --shadow: 0 5px 20px #1524401c, 0 1px 4px #15244012;
+}
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; min-height: 100%; margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+[hidden] { display: none !important; }
