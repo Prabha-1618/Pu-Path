@@ -34,7 +34,7 @@ function MapRoute({ routeUrl, onNavigate }) {
   }
   return (
     <Suspense fallback={<p className="map-availability" role="status">Loading campus map…</p>}>
-      <App key={routeUrl} />
+      <App key={routeUrl} onNavigate={onNavigate} />
     </Suspense>
   )
 }

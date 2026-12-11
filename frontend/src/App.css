@@ -93,7 +93,7 @@
   box-shadow: var(--shadow);
   border-radius: 12px;
 }
-.map-brand { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; white-space: nowrap; font-weight: 750; min-height: 44px; }
+.map-brand { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; white-space: nowrap; font-weight: 750; min-height: 44px; text-decoration: none; color: inherit; cursor: pointer; }
 .map-brand-icon { width: 28px; height: 28px; display: block; flex-shrink: 0; }
 .map-brand-wordmark { width: auto; height: 24px; display: block; flex-shrink: 0; }
 .sample-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 7px; font-size: .75rem; font-weight: 650; white-space: nowrap; }

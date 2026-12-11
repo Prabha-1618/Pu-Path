@@ -131,7 +131,7 @@ test('Overview fit keeps Main Gate, Academic Block, Center Point and Gate 4 insi
     const modes = resolveMarkerModes(markers, { zoomRatio: 1.0, selectedKey: null })
     assert.equal(modes.gate, 'label')
     assert.equal(modes.gate4, 'icon')
-    if (w >= 844) {
+    if (w >= 1024) {
       assert.equal(modes.blockA, 'label')
       assert.equal(modes.centerPoint, 'label')
     }

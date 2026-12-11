@@ -45,7 +45,7 @@ function getStartLabel(startId) {
     ?? 'Main Gate'
 }
 
-function App() {
+function App({ onNavigate }) {
   const [initial] = useState(() =>
     resolveInitialMapState(typeof window !== 'undefined' ? window.location.search : ''),
   )
@@ -166,10 +166,21 @@ function App() {
       )}
 
       <div className="map-top">
-        <div className="map-brand">
+        <a
+          href="/"
+          className="map-brand"
+          aria-label="PU Path home"
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+            if (onNavigate) {
+              event.preventDefault()
+              onNavigate('/')
+            }
+          }}
+        >
           <img className="map-brand-icon" src={appIcon} alt="" width={28} height={28} />
           <img className="map-brand-wordmark" src={wordmark} alt="PU Path" width={77} height={24} />
-        </div>
+        </a>
         <form
           className="map-search"
           role="search"
