@@ -1,0 +1,39 @@
+.map-availability {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  margin: 0;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+
+.map-availability section {
+  width: min(100%, 420px);
+  padding: 24px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.map-availability-brand {
+  margin: 0 0 12px;
+  color: var(--blue);
+  font-weight: 750;
+}
+
+.map-availability h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.map-availability a {
+  display: inline-block;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--blue);
+  color: white;
+  font-weight: 650;
+  text-decoration: none;
+}
