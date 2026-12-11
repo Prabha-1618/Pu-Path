@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 372 116" width="372" height="116" fill="none" role="img" aria-label="PU Path">
+  <g stroke="#101B2B" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <!-- P -->
+    <path d="M18 14V76M18 14H35A18 18 0 0 1 35 50H18" />
+    <!-- u -->
+    <path d="M76 35V57A19 19 0 0 0 114 57M114 35V76" />
+    <!-- p -->
+    <path d="M137 35V102M137 35H156A20.5 20.5 0 0 1 156 76H137" />
+    <!-- a -->
+    <path d="M240 35H220A20.5 20.5 0 1 0 220 76H240M240 35V76" />
+    <!-- t -->
+    <path d="M276 17V61Q276 76 291 76M262 35H290" />
+    <!-- h -->
+    <path d="M314 14V76M314 54C314 39 324 34.5 335 34.5C346 34.5 354 41 354 54V76" />
+  </g>
+</svg>
