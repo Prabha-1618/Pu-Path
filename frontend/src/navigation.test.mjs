@@ -9,9 +9,12 @@ import {
 import { destinations } from './campusLocations.js'
 import { ALL_PLACES, resolveInitialMapState } from './mapUrlState.js'
 import {
+  findNearestLift,
   findNearestWashroom,
   findRoute,
+  getRelativeTurn,
   getWashroomsWithDistances,
+  suggestOutdoorStartFromCoords,
 } from './navigation.js'
 
 test('Academic Block exposes six levels G through 5 labeled as sample', () => {
@@ -28,15 +31,16 @@ test('Admin 1 remains Admin 1 while Library is mapped inside Academic Block Floo
   assert.ok(gRooms.some((r) => r.id === 'library_room' && r.label === 'Library'))
 })
 
-test('Classroom flow: Main Gate -> Classroom 101 door via Floor 1', () => {
+test('Classroom flow: Main Gate -> Classroom 101 door opens start floor G first then Floor 1', () => {
   const room101 = INDOOR_FLOOR_PLANS[1].rooms.find((r) => r.id === 'room_101')
   assert.ok(room101.aliases.includes('101'))
 
   const route = findRoute('gate', 'room_101')
   assert.ok(route)
   assert.equal(route.initialBuildingKey, 'blockA')
-  assert.equal(route.initialFloor, '1')
-  assert.equal(route.floorChangeText, 'Stairs: Floor G → Floor 1')
+  assert.equal(route.initialFloor, 'G')
+  assert.equal(route.destinationFloor, '1')
+  assert.equal(route.floorChangeText, 'Stair A: Floor G → Floor 1')
   assert.equal(route.indoorByFloor['blockA:1'].targetDoor.label, 'Classroom 101 door')
   assert.ok(route.steps.some((s) => s.includes('Classroom 101 door')))
 })
@@ -62,15 +66,16 @@ test('Office flows: Main Gate -> Admissions Office (Admin 1) & Accounts Office (
   assert.ok(toAccounts.steps.some((s) => s.includes('Accounts Office door')))
 })
 
-test('Flow 1: 407 routes Main Gate -> Academic Block entrance -> stairs -> Floor 4 corridor -> Lab 407 door', () => {
+test('Flow 1: 407 routes Main Gate -> Academic Block entrance -> Stair A (G -> 4) -> Lab 407 door', () => {
   const route = findRoute('gate', 'lab_407')
   assert.ok(route)
   assert.ok(route.outdoorPoints.length >= 2)
   assert.deepEqual(route.outdoorPoints[0], [0, -55.4])
   assert.deepEqual(route.outdoorPoints.at(-1), [-43.4, 5.5])
   assert.equal(route.hasIndoorLeg, true)
-  assert.equal(route.initialFloor, '4')
-  assert.equal(route.floorChangeText, 'Stairs: Floor G → Floor 4')
+  assert.equal(route.initialFloor, 'G')
+  assert.equal(route.destinationFloor, '4')
+  assert.match(route.floorChangeText, /^Stair [AB]: Floor G → Floor 4$/)
   assert.equal(route.indoorByFloor['blockA:4'].targetDoor.label, 'Lab 407 door')
 
   // Verify every indoor route segment is strictly orthogonal (no diagonal cuts through walls)
@@ -89,8 +94,9 @@ test('Flow 1: 407 routes Main Gate -> Academic Block entrance -> stairs -> Floor
 test('Flow 2: 207 routes Main Gate -> Academic Block -> Stairs G to Floor 2 -> Lab 207 door', () => {
   const route = findRoute('gate', 'lab_207')
   assert.ok(route)
-  assert.equal(route.initialFloor, '2')
-  assert.equal(route.floorChangeText, 'Stairs: Floor G → Floor 2')
+  assert.equal(route.initialFloor, 'G')
+  assert.equal(route.destinationFloor, '2')
+  assert.match(route.floorChangeText, /^Stair [AB]: Floor G → Floor 2$/)
   assert.equal(route.indoorByFloor['blockA:2'].targetDoor.label, 'Lab 207 door')
 })
 
@@ -121,14 +127,22 @@ test('Flow 4: Nearest washroom starting from Lab 407 selects Floor 4 washroom vi
 })
 
 test('Step-free route avoids stairs via ramp/corridor/demo lift and falls back when unmapped', () => {
-  // Step-free route to Floor 2 Lab 207 uses Lift (G -> 2), never stairs
+  // Step-free route to Floor 2 Lab 207 uses Ramp Entrance + Lift (G -> 2), never stairs, starting on Floor G
   const stepFree207 = findRoute('gate', 'lab_207', { avoidStairs: true })
   assert.ok(stepFree207)
   assert.equal(stepFree207.noStepFreeRoute, false)
   assert.equal(stepFree207.isStepFreeDemo, true)
   assert.equal(stepFree207.stepFreeLabel, 'Demo step-free route')
+  assert.equal(stepFree207.initialFloor, 'G')
+  assert.equal(stepFree207.destinationFloor, '2')
+  assert.equal(stepFree207.indoorByFloor['blockA:G'].startRoom.roomId, 'blockA_entrance')
   assert.equal(stepFree207.floorChangeText, 'Lift: Floor G → Floor 2')
-  assert.ok(stepFree207.steps.every((s) => !s.toLowerCase().includes('stairs')))
+  assert.ok(stepFree207.steps.every((s) => !s.toLowerCase().includes('stair')))
+
+  // Step-free route from Library (G) -> Lab 307 (3) returns No mapped step-free route
+  const noStepFree307 = findRoute('library_room', 'lab_307', { avoidStairs: true })
+  assert.equal(noStepFree307.noStepFreeRoute, true)
+  assert.equal(noStepFree307.message, 'No mapped step-free route')
 
   // Step-free route to Admissions Office uses ramp + Ground corridor
   const stepFreeOffice = findRoute('gate', 'admissions_office', { avoidStairs: true })
@@ -314,6 +328,123 @@ test('Category filters group Academic, Hostels, Food & Dining, Sports, and Admin
 
   const academicPlaces = ALL_PLACES.filter((p) => matchesCategoryFilter(p, 'academic')).map((p) => p.id)
   assert.ok(academicPlaces.includes('blockA'))
+  assert.ok(academicPlaces.includes('lab_307'))
   assert.ok(academicPlaces.includes('lab_407'))
   assert.ok(academicPlaces.includes('library_room'))
+})
+
+test('Indoor navigation: Library (G) -> Lab 307 (Floor 3) & Classroom 401 (Floor 4) start on G with facing-relative turns', () => {
+  // Searchability of 307 -> Lab 307 on Floor 3
+  const lab307Matches = ALL_PLACES.filter((p) => (
+    p.label.toLowerCase().includes('307') || p.aliases?.some((a) => a.toLowerCase().includes('307'))
+  ))
+  assert.ok(lab307Matches.some((p) => p.id === 'lab_307' && p.floor === '3'))
+
+  // Library (G) -> Lab 307 (Floor 3)
+  const libTo307 = findRoute('library_room', 'lab_307')
+  assert.ok(libTo307)
+  assert.equal(libTo307.outdoorPoints.length, 0)
+  assert.equal(libTo307.initialFloor, 'G')
+  assert.equal(libTo307.destinationFloor, '3')
+  assert.equal(libTo307.floorChange?.buttonLabel, 'I’m on Floor 3')
+  assert.equal(libTo307.indoorByFloor['blockA:G'].activeVerticalId, 'stairA_G')
+  assert.ok(libTo307.indoorByFloor['blockA:G'].instructions.some((s) => s.includes('Stair A entrance')))
+  assert.equal(libTo307.indoorByFloor['blockA:3'].activeVerticalId, 'stairA_3')
+  assert.deepEqual(libTo307.indoorByFloor['blockA:3'].startArrow.dir, { x: 0, y: -1 })
+  assert.ok(libTo307.indoorByFloor['blockA:3'].instructions.some((s) => s.includes('Turn right at West Junction')))
+  assert.ok(libTo307.indoorByFloor['blockA:3'].instructions.some((s) => s.includes('Turn left at East Junction')))
+  assert.equal(libTo307.indoorByFloor['blockA:3'].instructions.at(-1), 'Lab 307 door is on your left')
+
+  // Library (G) -> Classroom 401 (Floor 4)
+  const libTo401 = findRoute('library_room', 'room_401')
+  assert.ok(libTo401)
+  assert.equal(libTo401.initialFloor, 'G')
+  assert.equal(libTo401.destinationFloor, '4')
+  assert.equal(libTo401.floorChange?.buttonLabel, 'I’m on Floor 4')
+  assert.equal(libTo401.indoorByFloor['blockA:4'].activeVerticalId, 'stairA_4')
+  assert.equal(libTo401.indoorByFloor['blockA:4'].instructions.at(-1), 'Classroom 401 door is on your right')
+})
+
+test('Routes from two different stair landings (Stair A vs Stair B) compute layout-relative turns and sides', () => {
+  // Stair A landing (Floor 3) -> Lab 307 crosses West -> Main -> East Wing
+  const fromA = findRoute('stairA_3', 'lab_307')
+  assert.equal(fromA.initialFloor, '3')
+  assert.equal(fromA.indoorByFloor['blockA:3'].activeVerticalId, 'stairA_3')
+  assert.ok(fromA.indoorByFloor['blockA:3'].instructions[0].includes('Exit Stair A landing facing North'))
+  assert.equal(fromA.indoorByFloor['blockA:3'].instructions.at(-1), 'Lab 307 door is on your left')
+
+  // Stair B landing (Floor 3) -> Lab 307 walks straight up East Wing; Lab 305 is on right wall
+  const fromBto307 = findRoute('stairB_3', 'lab_307')
+  assert.equal(fromBto307.initialFloor, '3')
+  assert.equal(fromBto307.indoorByFloor['blockA:3'].activeVerticalId, 'stairB_3')
+  assert.ok(fromBto307.indoorByFloor['blockA:3'].instructions[0].includes('Exit Stair B landing facing North'))
+  assert.equal(fromBto307.indoorByFloor['blockA:3'].instructions.at(-1), 'Lab 307 door is on your left')
+
+  const fromBto305 = findRoute('stairB_3', 'lab_305')
+  assert.equal(fromBto305.indoorByFloor['blockA:3'].instructions.at(-1), 'Lab 305 door is on your right')
+
+  // Opposite walking heading reverses left/right cleanly (not hardcoded)
+  assert.equal(getRelativeTurn({ x: 0, y: -1 }, { x: -1, y: 0 }), 'left')
+  assert.equal(getRelativeTurn({ x: 0, y: 1 }, { x: -1, y: 0 }), 'right')
+})
+
+test('Lifts and stairs are searchable (lift & elevator match same lifts) with mapped floors served and Nearest mapped lift', () => {
+  const search = (q) => ALL_PLACES.filter((p) => (
+    p.label.toLowerCase().includes(q) || p.aliases?.some((a) => a.toLowerCase().includes(q))
+  )).map((p) => p.id)
+
+  const byLift = search('lift')
+  const byElevator = search('elevator')
+  assert.deepEqual(byLift, ['nearest_lift', 'lift_G', 'lift_1', 'lift_2'])
+  assert.deepEqual(byElevator, byLift)
+
+  const nearestLiftMeta = ALL_PLACES.find((p) => p.id === 'nearest_lift')
+  assert.ok(nearestLiftMeta.subtitle.includes('Academic Block'))
+  assert.ok(nearestLiftMeta.subtitle.includes('Floors G–2'))
+
+  const byStairs = search('stairs')
+  assert.ok(byStairs.includes('stairA_G') && byStairs.includes('stairB_5'))
+  const byStairA = search('stair a')
+  assert.deepEqual(byStairA, ['stairA_G', 'stairA_1', 'stairA_2', 'stairA_3', 'stairA_4', 'stairA_5'])
+  const byStairB = search('stair b')
+  assert.deepEqual(byStairB, ['stairB_G', 'stairB_1', 'stairB_2', 'stairB_3', 'stairB_4', 'stairB_5'])
+
+  // Nearest mapped lift from Floor G Reception selects Lift (Floor G) by walking distance
+  const liftFromReception = findNearestLift('reception', { avoidStairs: true })
+  assert.equal(liftFromReception.id, 'lift_G')
+
+  // Avoid stairs from Floor 4 Lab 407 to Nearest mapped lift falls back cleanly (Lift serves G-2 only)
+  assert.equal(findNearestLift('lab_407', { avoidStairs: true }), null)
+  const blockedLiftRoute = findRoute('lab_407', 'nearest_lift', { avoidStairs: true })
+  assert.equal(blockedLiftRoute.noStepFreeRoute, true)
+  assert.equal(blockedLiftRoute.message, 'No mapped step-free route')
+})
+
+test('Reception -> Lab 407 and turn marker segments match route instructions', () => {
+  const recTo407 = findRoute('reception', 'lab_407')
+  assert.ok(recTo407)
+  assert.equal(recTo407.initialFloor, 'G')
+  assert.equal(recTo407.destinationFloor, '4')
+  const floorG = recTo407.indoorByFloor['blockA:G']
+  assert.equal(floorG.startRoom.roomId, 'reception')
+  assert.equal(floorG.activeVerticalId, 'stairB_G')
+  assert.ok(floorG.turnMarkers.some((m) => m.instruction.includes('Turn')))
+  assert.ok(floorG.turnMarkers.every((m) => m.segment.length >= 2))
+  assert.equal(recTo407.indoorByFloor['blockA:4'].activeVerticalId, 'stairB_4')
+  assert.ok(recTo407.indoorByFloor['blockA:4'].turnMarkers.some((m) => m.instruction.includes('Exit Stair B')))
+  assert.equal(recTo407.indoorByFloor['blockA:4'].instructions.at(-1), 'Lab 407 door is on your left')
+})
+
+test('Outdoor GPS location suggestion checks accuracy and never guesses indoor rooms', () => {
+  const reliable = suggestOutdoorStartFromCoords(26.7677, 75.8507, 15)
+  assert.equal(reliable.reliable, true)
+  assert.equal(reliable.suggestedId, 'gate')
+
+  const poorAccuracy = suggestOutdoorStartFromCoords(26.7677, 75.8507, 120)
+  assert.equal(poorAccuracy.reliable, false)
+  assert.equal(poorAccuracy.reason, 'poor-accuracy')
+
+  const outsideCampus = suggestOutdoorStartFromCoords(28.6139, 77.209, 10)
+  assert.equal(outsideCampus.reliable, false)
+  assert.equal(outsideCampus.reason, 'outside-campus')
 })
