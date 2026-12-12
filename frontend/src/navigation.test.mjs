@@ -126,35 +126,69 @@ test('Flow 4: Nearest washroom starting from Lab 407 selects Floor 4 washroom vi
   assert.equal(route.indoorByFloor['blockA:4'].targetDoor.label, 'Washroom (Floor 4) door')
 })
 
-test('Step-free route avoids stairs via ramp/corridor/demo lift and falls back when unmapped', () => {
-  // Step-free route to Floor 2 Lab 207 uses Ramp Entrance + Lift (G -> 2), never stairs, starting on Floor G
-  const stepFree207 = findRoute('gate', 'lab_207', { avoidStairs: true })
-  assert.ok(stepFree207)
-  assert.equal(stepFree207.noStepFreeRoute, false)
-  assert.equal(stepFree207.isStepFreeDemo, true)
-  assert.equal(stepFree207.stepFreeLabel, 'Demo step-free route')
-  assert.equal(stepFree207.initialFloor, 'G')
-  assert.equal(stepFree207.destinationFloor, '2')
-  assert.equal(stepFree207.indoorByFloor['blockA:G'].startRoom.roomId, 'blockA_entrance')
-  assert.equal(stepFree207.floorChangeText, 'Lift: Floor G → Floor 2')
-  assert.ok(stepFree207.steps.every((s) => !s.toLowerCase().includes('stair')))
+test('Step-free route avoids stairs via ramp/corridor/lift across G-5 and falls back when disconnected', () => {
+  // Normal routing (Avoid stairs OFF) still prefers stairs for Lab 307 & Lab 407
+  assert.equal(findRoute('gate', 'lab_307').floorChange.mode, 'Stairs')
+  assert.equal(findRoute('gate', 'lab_407').floorChange.mode, 'Stairs')
 
-  // Step-free route from Library (G) -> Lab 307 (3) returns No mapped step-free route
-  const noStepFree307 = findRoute('library_room', 'lab_307', { avoidStairs: true })
-  assert.equal(noStepFree307.noStepFreeRoute, true)
-  assert.equal(noStepFree307.message, 'No mapped step-free route')
+  // Step-free routes to Floors 2, 3, 4, 5 use Ramp Entrance + Lift (G -> target), never stairs
+  for (const [destId, targetLevel, doorLabel] of [
+    ['lab_207', '2', 'Lab 207 door'],
+    ['lab_307', '3', 'Lab 307 door'],
+    ['lab_407', '4', 'Lab 407 door'],
+    ['lab_505', '5', 'Lab 505 door'],
+  ]) {
+    const route = findRoute('gate', destId, { avoidStairs: true })
+    assert.ok(route, `Expected step-free route for ${destId}`)
+    assert.equal(route.noStepFreeRoute, false)
+    assert.equal(route.isStepFreeDemo, true)
+    assert.equal(route.stepFreeLabel, 'Demo step-free route')
+    assert.equal(route.initialFloor, 'G')
+    assert.equal(route.destinationFloor, targetLevel)
+    assert.equal(route.indoorByFloor['blockA:G'].startRoom.roomId, 'blockA_entrance')
+    assert.equal(route.indoorByFloor['blockA:G'].activeVerticalId, 'lift_G')
+    assert.ok(route.indoorByFloor['blockA:G'].instructions.some((s) => s.includes(`Take the lift to Floor ${targetLevel}`)))
+    assert.equal(route.floorChangeText, `Lift: Floor G → Floor ${targetLevel}`)
+    assert.equal(route.indoorByFloor[`blockA:${targetLevel}`].startRoom.roomId, `lift_${targetLevel}`)
+    assert.equal(route.indoorByFloor[`blockA:${targetLevel}`].activeVerticalId, `lift_${targetLevel}`)
+    assert.equal(route.indoorByFloor[`blockA:${targetLevel}`].targetDoor.label, doorLabel)
+    assert.ok(route.indoorByFloor[`blockA:${targetLevel}`].instructions.some((s) => s.includes('Turn')))
+    assert.ok(route.steps.some((s) => s.includes(`Take the lift to Floor ${targetLevel}`)))
+    assert.ok(route.steps.every((s) => !s.toLowerCase().includes('stair')))
+  }
+
+  // Step-free route from Library (G) -> Lab 307 (3) uses Lift (G -> 3) and post-lift corridor turns
+  const libTo307 = findRoute('library_room', 'lab_307', { avoidStairs: true })
+  assert.equal(libTo307.noStepFreeRoute, false)
+  assert.equal(libTo307.floorChangeText, 'Lift: Floor G → Floor 3')
+  assert.equal(libTo307.indoorByFloor['blockA:3'].startRoom.roomId, 'lift_3')
 
   // Step-free route to Admissions Office uses ramp + Ground corridor
   const stepFreeOffice = findRoute('gate', 'admissions_office', { avoidStairs: true })
   assert.equal(stepFreeOffice.noStepFreeRoute, false)
   assert.equal(stepFreeOffice.stepFreeLabel, 'Demo step-free route')
 
-  // No-route fallback: Floor 4 Lab 407 has no mapped lift or ramp
-  const noRoute407 = findRoute('gate', 'lab_407', { avoidStairs: true })
-  assert.equal(noRoute407.noStepFreeRoute, true)
-  assert.equal(noRoute407.message, 'No mapped step-free route')
-  assert.equal(noRoute407.outdoorPoints.length, 0)
-  assert.equal(noRoute407.hasIndoorLeg, false)
+  // Same-floor step-free route stays on Floor 4 without taking the lift
+  const sameFloor407 = findRoute('room_401', 'lab_407', { avoidStairs: true })
+  assert.equal(sameFloor407.noStepFreeRoute, false)
+  assert.equal(sameFloor407.floorChange, null)
+  assert.deepEqual(sameFloor407.visitedFloors, ['4'])
+  assert.equal(sameFloor407.indoorByFloor['blockA:4'].targetDoor.label, 'Lab 407 door')
+  assert.equal(sameFloor407.indoorByFloor['blockA:4'].activeVerticalId, null)
+  assert.ok(sameFloor407.steps.every((s) => !s.toLowerCase().includes('take the lift') && !s.toLowerCase().includes('stair')))
+
+  // Disconnected destination: Floor 5 Terrace Annex 506 has stairs-only doorway
+  const noStepFreeAnnex = findRoute('gate', 'annex_506', { avoidStairs: true })
+  assert.equal(noStepFreeAnnex.noStepFreeRoute, true)
+  assert.equal(noStepFreeAnnex.message, 'No mapped step-free route')
+  assert.equal(noStepFreeAnnex.outdoorPoints.length, 0)
+  assert.equal(noStepFreeAnnex.hasIndoorLeg, false)
+
+  // Normal routing (Avoid stairs OFF) still reaches Terrace Annex 506 via stairs
+  const normalAnnex = findRoute('gate', 'annex_506')
+  assert.equal(normalAnnex.noStepFreeRoute, false)
+  assert.equal(normalAnnex.floorChange.mode, 'Stairs')
+  assert.equal(normalAnnex.indoorByFloor['blockA:5'].targetDoor.label, 'Terrace Annex 506 door')
 
   // Step-free nearest washroom from Lab 407 stays on Floor 4 corridor
   const stepFreeWashroom = findRoute('lab_407', 'nearest_washroom', { avoidStairs: true })
@@ -395,12 +429,12 @@ test('Lifts and stairs are searchable (lift & elevator match same lifts) with ma
 
   const byLift = search('lift')
   const byElevator = search('elevator')
-  assert.deepEqual(byLift, ['nearest_lift', 'lift_G', 'lift_1', 'lift_2'])
+  assert.deepEqual(byLift, ['nearest_lift', 'lift_G', 'lift_1', 'lift_2', 'lift_3', 'lift_4', 'lift_5'])
   assert.deepEqual(byElevator, byLift)
 
   const nearestLiftMeta = ALL_PLACES.find((p) => p.id === 'nearest_lift')
   assert.ok(nearestLiftMeta.subtitle.includes('Academic Block'))
-  assert.ok(nearestLiftMeta.subtitle.includes('Floors G–2'))
+  assert.ok(nearestLiftMeta.subtitle.includes('Floors G–5'))
 
   const byStairs = search('stairs')
   assert.ok(byStairs.includes('stairA_G') && byStairs.includes('stairB_5'))
@@ -409,13 +443,15 @@ test('Lifts and stairs are searchable (lift & elevator match same lifts) with ma
   const byStairB = search('stair b')
   assert.deepEqual(byStairB, ['stairB_G', 'stairB_1', 'stairB_2', 'stairB_3', 'stairB_4', 'stairB_5'])
 
-  // Nearest mapped lift from Floor G Reception selects Lift (Floor G) by walking distance
+  // Nearest mapped lift from Floor G Reception and Floor 4 Lab 407 selects that floor's lift landing
   const liftFromReception = findNearestLift('reception', { avoidStairs: true })
   assert.equal(liftFromReception.id, 'lift_G')
+  const liftFrom407 = findNearestLift('lab_407', { avoidStairs: true })
+  assert.equal(liftFrom407.id, 'lift_4')
 
-  // Avoid stairs from Floor 4 Lab 407 to Nearest mapped lift falls back cleanly (Lift serves G-2 only)
-  assert.equal(findNearestLift('lab_407', { avoidStairs: true }), null)
-  const blockedLiftRoute = findRoute('lab_407', 'nearest_lift', { avoidStairs: true })
+  // Disconnected stairs-only start falls back cleanly with No mapped step-free route
+  assert.equal(findNearestLift('annex_506', { avoidStairs: true }), null)
+  const blockedLiftRoute = findRoute('annex_506', 'nearest_lift', { avoidStairs: true })
   assert.equal(blockedLiftRoute.noStepFreeRoute, true)
   assert.equal(blockedLiftRoute.message, 'No mapped step-free route')
 })

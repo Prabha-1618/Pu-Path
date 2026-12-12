@@ -332,18 +332,6 @@ export default function IndoorFloorView({
                 <circle cx="160" cy="320" r="4" fill="#8296a8" />
                 <circle cx="840" cy="320" r="4" fill="#8296a8" />
 
-                {/* Unmapped lift note on floors 3-5 */}
-                {['3', '4', '5'].includes(activeLevel) && (
-                  <g>
-                    <rect x="230" y="360" width="125" height="130" fill="#eef1f4" stroke="#b6c3ce" strokeWidth="2" strokeDasharray="6 4" />
-                    <text x="292" y="420" textAnchor="middle" fill="#6e8091" fontSize="13" fontWeight="600">
-                      No mapped
-                    </text>
-                    <text x="292" y="438" textAnchor="middle" fill="#6e8091" fontSize="13" fontWeight="600">
-                      lift/ramp
-                    </text>
-                  </g>
-                )}
               </>
             ) : (
               <>
@@ -446,7 +434,7 @@ export default function IndoorFloorView({
                   ) : (
                     <text
                       x={slot.x + slot.w / 2}
-                      y={slot.y + slot.h / 2 - (isActiveVertical || isUserHere ? 12 : 0)}
+                      y={slot.y + slot.h / 2 - (isActiveVertical || isUserHere || room.stepFree === false ? 12 : 0)}
                       textAnchor="middle"
                       dominantBaseline="middle"
                       fill="#152440"
@@ -454,6 +442,19 @@ export default function IndoorFloorView({
                       fontWeight={isTarget || isStart || isActiveVertical || room.kind === 'lab' || room.kind === 'library' || room.kind === 'office' ? '700' : '600'}
                     >
                       {room.shortLabel ?? room.label}
+                    </text>
+                  )}
+
+                  {!isUserHere && !isActiveVertical && room.stepFree === false && (
+                    <text
+                      x={slot.x + slot.w / 2}
+                      y={slot.y + slot.h / 2 + 16}
+                      textAnchor="middle"
+                      fill="#7b4a26"
+                      fontSize="11.5"
+                      fontWeight="600"
+                    >
+                      Stairs only
                     </text>
                   )}
 

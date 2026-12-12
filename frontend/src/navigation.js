@@ -97,7 +97,7 @@ function buildGraph() {
         buildingKey: 'blockA',
         level,
         door: slot.door,
-        stepFree: true,
+        stepFree: room.stepFree !== false,
       })
     }
   }
@@ -188,11 +188,10 @@ function buildGraph() {
     }
   }
 
-  // Demo step-free Lift mapped on Academic Block G <-> 1 <-> 2 only (Floors 3-5 unmapped)
-  const liftLevels = ['G', '1', '2']
-  for (let i = 0; i < liftLevels.length - 1; i++) {
-    const low = liftLevels[i]
-    const high = liftLevels[i + 1]
+  // Demo step-free Lift mapped across all six Academic Block levels G..5
+  for (let i = 0; i < ACADEMIC_LEVELS.length - 1; i++) {
+    const low = ACADEMIC_LEVELS[i]
+    const high = ACADEMIC_LEVELS[i + 1]
     addEdge(`indoor:blockA:${low}:lift_${low}`, `indoor:blockA:${high}:lift_${high}`, LIFT_FLIGHT_METERS, {
       kind: 'lift',
       buildingKey: 'blockA',
@@ -604,7 +603,7 @@ export function findRoute(startPlaceId = 'gate', destinationPlaceId, { avoidStai
         initialBuildingKey: null,
         floorChange: null,
         floorChangeText: null,
-        steps: ['No mapped step-free lift route from this location (Lift only serves Floors G–2).'],
+        steps: ['No mapped step-free lift route from this location.'],
         resolvedDestinationId: null,
       }
     }
@@ -786,13 +785,18 @@ export function findRoute(startPlaceId = 'gate', destinationPlaceId, { avoidStai
     const fromKey = `${verticalNodes[0].buildingKey}:${fromLevel}`
     const toKey = `${verticalNodes.at(-1).buildingKey}:${toLevel}`
 
+    const verticalStep = verticalMode === 'Lift'
+      ? `Take the lift to ${formatLevel(toLevel)} (from ${formatLevel(fromLevel)})`
+      : `Take ${verticalName} ${dir} from ${formatLevel(fromLevel)} to ${formatLevel(toLevel)}`
+
     const entryFloor = indoorByFloor[fromKey]
     if (entryFloor) {
       entryFloor.transitionNote = `${dir === 'up' ? 'Up' : 'Down'} to ${formatLevel(toLevel)}`
       for (const s of floorStepsByKey[fromKey] ?? []) steps.push(s)
+      entryFloor.instructions.push(verticalStep)
     }
 
-    steps.push(`Take ${verticalName} ${dir} from ${formatLevel(fromLevel)} to ${formatLevel(toLevel)}`)
+    steps.push(verticalStep)
 
     const destFloor = indoorByFloor[toKey]
     if (destFloor) {

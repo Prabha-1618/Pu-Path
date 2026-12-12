@@ -61,7 +61,7 @@ export const NEAREST_LIFT_OPTION = {
   id: 'nearest_lift',
   buildingKey: 'blockA',
   label: 'Nearest mapped lift',
-  subtitle: 'Academic Block · Serves Floors G–2 · Sample',
+  subtitle: 'Academic Block · Serves Floors G–5 · Sample',
   aliases: ['lift', 'elevator', 'nearest lift', 'nearest mapped lift', 'nearest elevator'],
   kind: 'nearest_lift',
 }

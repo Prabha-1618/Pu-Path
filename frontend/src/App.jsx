@@ -465,7 +465,7 @@ function App({ onNavigate }) {
                       : `No mapped step-free washroom from ${getStartLabel(startId)}`
                   } else if (place.kind === 'nearest_lift') {
                     subtitle = nearestLift
-                      ? `Academic Block · Floor ${nearestLift.level} · Serves Floors G–2 · ~${nearestLift.distanceMeters} m walking from ${getStartLabel(startId)}`
+                      ? `Academic Block · Floor ${nearestLift.level} · Serves Floors G–5 · ~${nearestLift.distanceMeters} m walking from ${getStartLabel(startId)}`
                       : `No mapped step-free lift route from ${getStartLabel(startId)}`
                   } else if (place.kind === 'washroom') {
                     const match = washroomsByFloor.find((w) => w.id === place.id)
@@ -626,7 +626,7 @@ function App({ onNavigate }) {
                 )}
                 {destination.kind === 'nearest_lift' && nearestLift && (
                   <p className="dest-subtitle">
-                    Nearest mapped lift: Floor {nearestLift.level} (~{nearestLift.distanceMeters} m · Floors G–2 only)
+                    Nearest mapped lift: Floor {nearestLift.level} (~{nearestLift.distanceMeters} m · Floors G–5)
                   </p>
                 )}
               </div>
@@ -847,8 +847,8 @@ function App({ onNavigate }) {
             )}
 
             {showLiftList && (
-              <div className="washroom-list" aria-label="Mapped lift landings (Floors G–2)">
-                <p className="washroom-heading">Mapped lift landings (Floors G–2 only)</p>
+              <div className="washroom-list" aria-label="Mapped lift landings (Floors G–5)">
+                <p className="washroom-heading">Mapped lift landings (Floors G–5 · Sample)</p>
                 <div className="washroom-grid">
                   {liftsByFloor.map((l) => {
                     const reachable = Number.isFinite(l.distanceMeters)
