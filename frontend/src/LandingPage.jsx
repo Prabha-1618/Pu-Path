@@ -7,7 +7,42 @@ import darkWordmark from './assets/pupath-wordmark.svg'
 import whiteWordmark from './assets/pupath-wordmark-white.svg'
 import './LandingPage.css'
 
-const noop = () => {}
+const TOP_LINE_TEXT = 'From campus gate'
+const BOTTOM_LINE_TEXT = 'to classroom door.'
+const TOP_LINE_CHAR_COUNT = TOP_LINE_TEXT.replace(/\s+/g, '').length
+
+function buildBlurWords(text, startIndex = 0) {
+  let cursor = startIndex
+  return text.split(' ').map((word) => ({
+    word,
+    letters: [...word].map((char) => ({
+      char,
+      delayMs: cursor++ * 50,
+    })),
+  }))
+}
+
+const TOP_LINE_WORDS = buildBlurWords(TOP_LINE_TEXT, 0)
+const BOTTOM_LINE_WORDS = buildBlurWords(BOTTOM_LINE_TEXT, TOP_LINE_CHAR_COUNT)
+
+function BlurHeadingText({ words }) {
+  return words.map((entry, wordIdx) => (
+    <span key={`${entry.word}-${wordIdx}`}>
+      {wordIdx > 0 ? ' ' : null}
+      <span className="hero-word">
+        {entry.letters.map((item, charIdx) => (
+          <span
+            key={charIdx}
+            className="hero-letter"
+            style={{ '--char-delay': `${item.delayMs}ms` }}
+          >
+            {item.char}
+          </span>
+        ))}
+      </span>
+    </span>
+  ))
+}
 
 function ArrowUpRight() {
   return (
@@ -39,6 +74,8 @@ function DottedRouteAccent() {
     </svg>
   )
 }
+
+const noop = () => {}
 
 export default function LandingPage({ onNavigate }) {
   const lab407Route = useMemo(() => findRoute('gate', 'lab_407'), [])
@@ -109,11 +146,15 @@ export default function LandingPage({ onNavigate }) {
           </div>
 
           <h1 className="hero-title-top" aria-label="From campus gate to classroom door.">
-            From campus gate
+            <span aria-hidden="true">
+              <BlurHeadingText words={TOP_LINE_WORDS} />
+            </span>
           </h1>
 
           <div className="hero-title-bottom-row" aria-hidden="true">
-            <p className="hero-title-bottom">to classroom door.</p>
+            <p className="hero-title-bottom">
+              <BlurHeadingText words={BOTTOM_LINE_WORDS} />
+            </p>
             <DottedRouteAccent />
           </div>
         </section>
