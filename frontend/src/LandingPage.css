@@ -1,3 +1,9 @@
+html:has(.landing-page),
+body:has(.landing-page) {
+  overscroll-behavior-y: none;
+  background: #ddebff;
+}
+
 .landing-page {
   min-height: 100dvh;
   background: #f7f9ff;
