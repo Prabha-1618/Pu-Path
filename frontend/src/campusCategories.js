@@ -85,7 +85,10 @@ export function getPlaceCategoryGroup(place) {
   if (!place) return 'campus'
   if (place.isOutdoor) return DESTINATION_GROUP[place.id] ?? 'campus'
   if (place.kind === 'office') return 'admin'
-  if (place.buildingKey === 'blockA' && (place.kind === 'lab' || place.kind === 'classroom' || place.kind === 'library')) {
+  if (
+    place.buildingKey === 'blockA' &&
+    ['lab', 'classroom', 'library', 'room', 'stairs', 'lift'].includes(place.kind)
+  ) {
     return 'academic'
   }
   return DESTINATION_GROUP[place.buildingKey] ?? 'campus'

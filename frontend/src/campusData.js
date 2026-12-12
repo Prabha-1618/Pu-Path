@@ -137,14 +137,78 @@ export const OUTDOOR_EDGES = [
 ]
 
 export const FLOOR_SLOTS = {
-  topLeft: { x: 30, y: 30, w: 310, h: 190, door: { x: 185, y: 220 }, corridor: { x: 185, y: 300 }, inside: { x: 185, y: 145 } },
-  topCenter: { x: 350, y: 30, w: 300, h: 190, door: { x: 500, y: 220 }, corridor: { x: 500, y: 300 }, inside: { x: 500, y: 145 } },
-  topRight: { x: 660, y: 30, w: 310, h: 190, door: { x: 815, y: 220 }, corridor: { x: 815, y: 300 }, inside: { x: 815, y: 145 } },
-  bottomLeft: { x: 30, y: 380, w: 250, h: 190, door: { x: 155, y: 380 }, corridor: { x: 155, y: 300 }, inside: { x: 155, y: 465 } },
-  bottomStairs: { x: 30, y: 380, w: 140, h: 190, door: { x: 100, y: 380 }, corridor: { x: 100, y: 300 }, inside: { x: 100, y: 465 } },
-  bottomLift: { x: 180, y: 380, w: 105, h: 190, door: { x: 232, y: 380 }, corridor: { x: 232, y: 300 }, inside: { x: 232, y: 465 } },
-  bottomCenter: { x: 295, y: 380, w: 395, h: 190, door: { x: 492, y: 380 }, corridor: { x: 492, y: 300 }, inside: { x: 492, y: 465 } },
-  bottomRight: { x: 700, y: 380, w: 270, h: 190, door: { x: 835, y: 380 }, corridor: { x: 835, y: 300 }, inside: { x: 835, y: 465 } },
+  topLeft: { x: 30, y: 30, w: 310, h: 190, door: { x: 185, y: 220 }, doorEdge: 'bottom', corridor: { x: 185, y: 300 }, inside: { x: 185, y: 145 } },
+  topCenter: { x: 350, y: 30, w: 300, h: 190, door: { x: 500, y: 220 }, doorEdge: 'bottom', corridor: { x: 500, y: 300 }, inside: { x: 500, y: 145 } },
+  topRight: { x: 660, y: 30, w: 310, h: 190, door: { x: 815, y: 220 }, doorEdge: 'bottom', corridor: { x: 815, y: 300 }, inside: { x: 815, y: 145 } },
+  bottomLeft: { x: 30, y: 380, w: 250, h: 190, door: { x: 155, y: 380 }, doorEdge: 'top', corridor: { x: 155, y: 300 }, inside: { x: 155, y: 465 } },
+  bottomCenter: { x: 295, y: 380, w: 395, h: 190, door: { x: 492, y: 380 }, doorEdge: 'top', corridor: { x: 492, y: 300 }, inside: { x: 492, y: 465 } },
+  bottomRight: { x: 700, y: 380, w: 270, h: 190, door: { x: 835, y: 380 }, doorEdge: 'top', corridor: { x: 835, y: 300 }, inside: { x: 835, y: 465 } },
+}
+
+export const ACADEMIC_CORRIDOR_NODES = {
+  wNorth: { x: 160, y: 145, branch: 'West Wing' },
+  wJct: { x: 160, y: 320, branch: 'West Junction', isJunction: true, landmark: 'West Junction' },
+  wSouth: { x: 160, y: 480, branch: 'West Wing' },
+  lMid: { x: 300, y: 320, branch: 'Main Corridor', landmark: 'Lift Lobby' },
+  cMid: { x: 480, y: 320, branch: 'Main Corridor', landmark: 'Central Lobby' },
+  eMid: { x: 680, y: 320, branch: 'Main Corridor' },
+  eJct: { x: 840, y: 320, branch: 'East Junction', isJunction: true, landmark: 'East Junction' },
+  eNorth: { x: 840, y: 145, branch: 'East Wing' },
+  eSouth: { x: 840, y: 480, branch: 'East Wing' },
+}
+
+export const ACADEMIC_CORRIDOR_EDGES = [
+  ['wNorth', 'wJct'],
+  ['wJct', 'wSouth'],
+  ['wJct', 'lMid'],
+  ['lMid', 'cMid'],
+  ['cMid', 'eMid'],
+  ['eMid', 'eJct'],
+  ['eNorth', 'eJct'],
+  ['eJct', 'eSouth'],
+]
+
+export const ACADEMIC_SLOTS = {
+  westWingNorthOuter: {
+    x: 20, y: 50, w: 100, h: 190,
+    door: { x: 120, y: 145 }, doorEdge: 'right', corridorId: 'wNorth', inside: { x: 70, y: 145 },
+  },
+  westWingNorthInner: {
+    x: 200, y: 50, w: 135, h: 190,
+    door: { x: 200, y: 145 }, doorEdge: 'left', corridorId: 'wNorth', inside: { x: 268, y: 145 },
+  },
+  centerNorth: {
+    x: 365, y: 80, w: 230, h: 200,
+    door: { x: 480, y: 280 }, doorEdge: 'bottom', corridorId: 'cMid', inside: { x: 480, y: 180 },
+  },
+  eastWingNorthInner: {
+    x: 645, y: 50, w: 155, h: 190,
+    door: { x: 800, y: 145 }, doorEdge: 'right', corridorId: 'eNorth', inside: { x: 722, y: 145 },
+  },
+  eastWingNorthOuter: {
+    x: 880, y: 50, w: 100, h: 190,
+    door: { x: 880, y: 145 }, doorEdge: 'left', corridorId: 'eNorth', inside: { x: 930, y: 145 },
+  },
+  westStairA: {
+    x: 40, y: 490, w: 160, h: 130,
+    door: { x: 160, y: 490 }, doorEdge: 'top', corridorId: 'wSouth', inside: { x: 160, y: 555 },
+  },
+  centralLift: {
+    x: 230, y: 360, w: 125, h: 130,
+    door: { x: 300, y: 360 }, doorEdge: 'top', corridorId: 'lMid', inside: { x: 300, y: 425 },
+  },
+  centerSouth: {
+    x: 380, y: 360, w: 200, h: 220,
+    door: { x: 480, y: 360 }, doorEdge: 'top', corridorId: 'cMid', inside: { x: 480, y: 470 },
+  },
+  centralSouthEast: {
+    x: 605, y: 360, w: 165, h: 140,
+    door: { x: 680, y: 360 }, doorEdge: 'top', corridorId: 'eMid', inside: { x: 680, y: 430 },
+  },
+  eastStairB: {
+    x: 800, y: 490, w: 160, h: 130,
+    door: { x: 840, y: 490 }, doorEdge: 'top', corridorId: 'eSouth', inside: { x: 840, y: 555 },
+  },
 }
 
 export const INDOOR_FLOOR_PLANS = {
@@ -153,13 +217,14 @@ export const INDOOR_FLOOR_PLANS = {
     title: 'Ground Floor (G)',
     isSample: true,
     rooms: [
-      { id: 'library_room', slot: 'topLeft', label: 'Library', kind: 'library', aliases: ['library', 'ground library'], doorLabel: 'Library door' },
-      { id: 'reception', slot: 'topCenter', label: 'Reception', kind: 'room', aliases: ['help desk'], doorLabel: 'Reception door' },
-      { id: 'room_g1', slot: 'topRight', label: 'Lecture Hall G1', kind: 'room', aliases: ['lecture hall g1'], doorLabel: 'Lecture Hall G1 door' },
-      { id: 'stairs_G', slot: 'bottomStairs', label: 'Stairs (G–5)', kind: 'stairs' },
-      { id: 'lift_G', slot: 'bottomLift', label: 'Lift (G–2)', kind: 'lift' },
-      { id: 'blockA_entrance', slot: 'bottomCenter', label: 'Ramp Entrance', kind: 'entrance', insideOverride: { x: 492, y: 535 }, doorLabel: 'Academic Block entrance' },
-      { id: 'washroom_G', slot: 'bottomRight', label: 'Washroom (G)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (G) door' },
+      { id: 'library_room', slot: 'westWingNorthOuter', label: 'Library', kind: 'library', aliases: ['library', 'ground library'], doorLabel: 'Library door' },
+      { id: 'reception', slot: 'centerNorth', label: 'Reception', kind: 'room', aliases: ['help desk', 'reception'], doorLabel: 'Reception door' },
+      { id: 'room_g1', slot: 'eastWingNorthOuter', label: 'Lecture Hall G1', kind: 'room', aliases: ['lecture hall g1'], doorLabel: 'Lecture Hall G1 door' },
+      { id: 'stairA_G', slot: 'westStairA', label: 'Stair A (G–5)', shortLabel: 'Stair A', stairGroup: 'A', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair a', 'stair a floor g'], doorLabel: 'Stair A entrance', landingLabel: 'Stair A landing' },
+      { id: 'lift_G', slot: 'centralLift', label: 'Lift (G–2)', shortLabel: 'Lift', kind: 'lift', servedFloors: 'Floors G–2', aliases: ['lift', 'elevator', 'lift floor g', 'elevator floor g'], doorLabel: 'Lift entrance', landingLabel: 'Lift landing' },
+      { id: 'blockA_entrance', slot: 'centerSouth', label: 'Ramp Entrance', kind: 'entrance', insideOverride: { x: 480, y: 545 }, doorLabel: 'Academic Block entrance' },
+      { id: 'washroom_G', slot: 'centralSouthEast', label: 'Washroom (G)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (G) door' },
+      { id: 'stairB_G', slot: 'eastStairB', label: 'Stair B (G–5)', shortLabel: 'Stair B', stairGroup: 'B', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair b', 'stair b floor g'], doorLabel: 'Stair B entrance', landingLabel: 'Stair B landing' },
     ],
   },
   1: {
@@ -167,13 +232,14 @@ export const INDOOR_FLOOR_PLANS = {
     title: 'Floor 1',
     isSample: true,
     rooms: [
-      { id: 'room_101', slot: 'topLeft', label: 'Classroom 101', kind: 'room', aliases: ['101', 'classroom 101', 'room 101'], doorLabel: 'Classroom 101 door' },
-      { id: 'room_102', slot: 'topCenter', label: 'Classroom 102', kind: 'room', aliases: ['102', 'classroom 102', 'room 102'], doorLabel: 'Classroom 102 door' },
-      { id: 'computer_lab', slot: 'topRight', label: 'Computer Lab', kind: 'lab', aliases: ['computer lab', 'lab 1'], doorLabel: 'Computer Lab door' },
-      { id: 'stairs_1', slot: 'bottomStairs', label: 'Stairs (G–5)', kind: 'stairs' },
-      { id: 'lift_1', slot: 'bottomLift', label: 'Lift (G–2)', kind: 'lift' },
-      { id: 'room_103', slot: 'bottomCenter', label: 'Seminar Room 103', kind: 'room', aliases: ['103', 'seminar room 103'], doorLabel: 'Seminar Room 103 door' },
-      { id: 'washroom_1', slot: 'bottomRight', label: 'Washroom (1)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (Floor 1) door' },
+      { id: 'room_101', slot: 'westWingNorthInner', label: 'Classroom 101', kind: 'room', aliases: ['101', 'classroom 101', 'room 101'], doorLabel: 'Classroom 101 door' },
+      { id: 'room_102', slot: 'centerNorth', label: 'Classroom 102', kind: 'room', aliases: ['102', 'classroom 102', 'room 102'], doorLabel: 'Classroom 102 door' },
+      { id: 'computer_lab', slot: 'eastWingNorthInner', label: 'Computer Lab', kind: 'lab', aliases: ['computer lab', 'lab 1'], doorLabel: 'Computer Lab door' },
+      { id: 'stairA_1', slot: 'westStairA', label: 'Stair A (G–5)', shortLabel: 'Stair A', stairGroup: 'A', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair a', 'stair a floor 1'], doorLabel: 'Stair A entrance', landingLabel: 'Stair A landing' },
+      { id: 'lift_1', slot: 'centralLift', label: 'Lift (G–2)', shortLabel: 'Lift', kind: 'lift', servedFloors: 'Floors G–2', aliases: ['lift', 'elevator', 'lift floor 1', 'elevator floor 1'], doorLabel: 'Lift entrance', landingLabel: 'Lift landing' },
+      { id: 'room_103', slot: 'centerSouth', label: 'Seminar Room 103', kind: 'room', aliases: ['103', 'seminar room 103'], doorLabel: 'Seminar Room 103 door' },
+      { id: 'washroom_1', slot: 'centralSouthEast', label: 'Washroom (1)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (Floor 1) door' },
+      { id: 'stairB_1', slot: 'eastStairB', label: 'Stair B (G–5)', shortLabel: 'Stair B', stairGroup: 'B', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair b', 'stair b floor 1'], doorLabel: 'Stair B entrance', landingLabel: 'Stair B landing' },
     ],
   },
   2: {
@@ -181,13 +247,14 @@ export const INDOOR_FLOOR_PLANS = {
     title: 'Floor 2',
     isSample: true,
     rooms: [
-      { id: 'room_201', slot: 'topLeft', label: 'Classroom 201', kind: 'room', aliases: ['201', 'classroom 201', 'room 201'], doorLabel: 'Classroom 201 door' },
-      { id: 'room_205', slot: 'topCenter', label: 'Classroom 205', kind: 'room', aliases: ['205', 'classroom 205', 'room 205'], doorLabel: 'Classroom 205 door' },
-      { id: 'lab_207', slot: 'topRight', label: 'Lab 207', kind: 'lab', aliases: ['207', 'lab 207'], doorLabel: 'Lab 207 door' },
-      { id: 'stairs_2', slot: 'bottomStairs', label: 'Stairs (G–5)', kind: 'stairs' },
-      { id: 'lift_2', slot: 'bottomLift', label: 'Lift (G–2)', kind: 'lift' },
-      { id: 'room_203', slot: 'bottomCenter', label: 'Classroom 203', kind: 'room', aliases: ['203', 'classroom 203', 'room 203'], doorLabel: 'Classroom 203 door' },
-      { id: 'washroom_2', slot: 'bottomRight', label: 'Washroom (2)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (Floor 2) door' },
+      { id: 'room_201', slot: 'westWingNorthInner', label: 'Classroom 201', kind: 'room', aliases: ['201', 'classroom 201', 'room 201'], doorLabel: 'Classroom 201 door' },
+      { id: 'room_205', slot: 'centerNorth', label: 'Classroom 205', kind: 'room', aliases: ['205', 'classroom 205', 'room 205'], doorLabel: 'Classroom 205 door' },
+      { id: 'lab_207', slot: 'eastWingNorthInner', label: 'Lab 207', kind: 'lab', aliases: ['207', 'lab 207'], doorLabel: 'Lab 207 door' },
+      { id: 'stairA_2', slot: 'westStairA', label: 'Stair A (G–5)', shortLabel: 'Stair A', stairGroup: 'A', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair a', 'stair a floor 2'], doorLabel: 'Stair A entrance', landingLabel: 'Stair A landing' },
+      { id: 'lift_2', slot: 'centralLift', label: 'Lift (G–2)', shortLabel: 'Lift', kind: 'lift', servedFloors: 'Floors G–2', aliases: ['lift', 'elevator', 'lift floor 2', 'elevator floor 2'], doorLabel: 'Lift entrance', landingLabel: 'Lift landing' },
+      { id: 'room_203', slot: 'centerSouth', label: 'Classroom 203', kind: 'room', aliases: ['203', 'classroom 203', 'room 203'], doorLabel: 'Classroom 203 door' },
+      { id: 'washroom_2', slot: 'centralSouthEast', label: 'Washroom (2)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (Floor 2) door' },
+      { id: 'stairB_2', slot: 'eastStairB', label: 'Stair B (G–5)', shortLabel: 'Stair B', stairGroup: 'B', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair b', 'stair b floor 2'], doorLabel: 'Stair B entrance', landingLabel: 'Stair B landing' },
     ],
   },
   3: {
@@ -195,12 +262,14 @@ export const INDOOR_FLOOR_PLANS = {
     title: 'Floor 3',
     isSample: true,
     rooms: [
-      { id: 'room_301', slot: 'topLeft', label: 'Classroom 301', kind: 'room', aliases: ['301', 'classroom 301', 'room 301'], doorLabel: 'Classroom 301 door' },
-      { id: 'room_303', slot: 'topCenter', label: 'Classroom 303', kind: 'room', aliases: ['303', 'classroom 303', 'room 303'], doorLabel: 'Classroom 303 door' },
-      { id: 'lab_305', slot: 'topRight', label: 'Lab 305', kind: 'lab', aliases: ['305', 'lab 305'], doorLabel: 'Lab 305 door' },
-      { id: 'stairs_3', slot: 'bottomStairs', label: 'Stairs (G–5)', kind: 'stairs' },
-      { id: 'room_302', slot: 'bottomCenter', label: 'Faculty Room 302', kind: 'room', aliases: ['302', 'faculty room 302'], doorLabel: 'Faculty Room 302 door' },
-      { id: 'washroom_3', slot: 'bottomRight', label: 'Washroom (3)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (Floor 3) door' },
+      { id: 'room_301', slot: 'westWingNorthOuter', label: 'Classroom 301', kind: 'room', aliases: ['301', 'classroom 301', 'room 301'], doorLabel: 'Classroom 301 door' },
+      { id: 'room_303', slot: 'centerNorth', label: 'Classroom 303', kind: 'room', aliases: ['303', 'classroom 303', 'room 303'], doorLabel: 'Classroom 303 door' },
+      { id: 'lab_307', slot: 'eastWingNorthInner', label: 'Lab 307', kind: 'lab', aliases: ['307', 'lab 307'], doorLabel: 'Lab 307 door' },
+      { id: 'lab_305', slot: 'eastWingNorthOuter', label: 'Lab 305', kind: 'lab', aliases: ['305', 'lab 305'], doorLabel: 'Lab 305 door' },
+      { id: 'stairA_3', slot: 'westStairA', label: 'Stair A (G–5)', shortLabel: 'Stair A', stairGroup: 'A', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair a', 'stair a floor 3'], doorLabel: 'Stair A entrance', landingLabel: 'Stair A landing' },
+      { id: 'room_302', slot: 'centerSouth', label: 'Faculty Room 302', kind: 'room', aliases: ['302', 'faculty room 302'], doorLabel: 'Faculty Room 302 door' },
+      { id: 'washroom_3', slot: 'centralSouthEast', label: 'Washroom (3)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (Floor 3) door' },
+      { id: 'stairB_3', slot: 'eastStairB', label: 'Stair B (G–5)', shortLabel: 'Stair B', stairGroup: 'B', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair b', 'stair b floor 3'], doorLabel: 'Stair B entrance', landingLabel: 'Stair B landing' },
     ],
   },
   4: {
@@ -208,12 +277,13 @@ export const INDOOR_FLOOR_PLANS = {
     title: 'Floor 4',
     isSample: true,
     rooms: [
-      { id: 'room_401', slot: 'topLeft', label: 'Classroom 401', kind: 'room', aliases: ['401', 'classroom 401', 'room 401'], doorLabel: 'Classroom 401 door' },
-      { id: 'room_405', slot: 'topCenter', label: 'Classroom 405', kind: 'room', aliases: ['405', 'classroom 405', 'room 405'], doorLabel: 'Classroom 405 door' },
-      { id: 'lab_407', slot: 'topRight', label: 'Lab 407', kind: 'lab', aliases: ['407', 'lab 407'], doorLabel: 'Lab 407 door' },
-      { id: 'stairs_4', slot: 'bottomStairs', label: 'Stairs (G–5)', kind: 'stairs' },
-      { id: 'room_403', slot: 'bottomCenter', label: 'Project Room 403', kind: 'room', aliases: ['403', 'project room 403'], doorLabel: 'Project Room 403 door' },
-      { id: 'washroom_4', slot: 'bottomRight', label: 'Washroom (4)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (Floor 4) door' },
+      { id: 'room_401', slot: 'westWingNorthInner', label: 'Classroom 401', kind: 'room', aliases: ['401', 'classroom 401', 'room 401'], doorLabel: 'Classroom 401 door' },
+      { id: 'room_405', slot: 'centerNorth', label: 'Classroom 405', kind: 'room', aliases: ['405', 'classroom 405', 'room 405'], doorLabel: 'Classroom 405 door' },
+      { id: 'lab_407', slot: 'eastWingNorthInner', label: 'Lab 407', kind: 'lab', aliases: ['407', 'lab 407'], doorLabel: 'Lab 407 door' },
+      { id: 'stairA_4', slot: 'westStairA', label: 'Stair A (G–5)', shortLabel: 'Stair A', stairGroup: 'A', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair a', 'stair a floor 4'], doorLabel: 'Stair A entrance', landingLabel: 'Stair A landing' },
+      { id: 'room_403', slot: 'centerSouth', label: 'Project Room 403', kind: 'room', aliases: ['403', 'project room 403'], doorLabel: 'Project Room 403 door' },
+      { id: 'washroom_4', slot: 'centralSouthEast', label: 'Washroom (4)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (Floor 4) door' },
+      { id: 'stairB_4', slot: 'eastStairB', label: 'Stair B (G–5)', shortLabel: 'Stair B', stairGroup: 'B', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair b', 'stair b floor 4'], doorLabel: 'Stair B entrance', landingLabel: 'Stair B landing' },
     ],
   },
   5: {
@@ -221,12 +291,13 @@ export const INDOOR_FLOOR_PLANS = {
     title: 'Floor 5',
     isSample: true,
     rooms: [
-      { id: 'room_501', slot: 'topLeft', label: 'Classroom 501', kind: 'room', aliases: ['501', 'classroom 501', 'room 501'], doorLabel: 'Classroom 501 door' },
-      { id: 'room_503', slot: 'topCenter', label: 'Studio 503', kind: 'room', aliases: ['503', 'studio 503'], doorLabel: 'Studio 503 door' },
-      { id: 'lab_505', slot: 'topRight', label: 'Lab 505', kind: 'lab', aliases: ['505', 'lab 505'], doorLabel: 'Lab 505 door' },
-      { id: 'stairs_5', slot: 'bottomStairs', label: 'Stairs (G–5)', kind: 'stairs' },
-      { id: 'room_502', slot: 'bottomCenter', label: 'Reading Room 502', kind: 'room', aliases: ['502', 'reading room 502'], doorLabel: 'Reading Room 502 door' },
-      { id: 'washroom_5', slot: 'bottomRight', label: 'Washroom (5)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (Floor 5) door' },
+      { id: 'room_501', slot: 'westWingNorthInner', label: 'Classroom 501', kind: 'room', aliases: ['501', 'classroom 501', 'room 501'], doorLabel: 'Classroom 501 door' },
+      { id: 'room_503', slot: 'centerNorth', label: 'Studio 503', kind: 'room', aliases: ['503', 'studio 503'], doorLabel: 'Studio 503 door' },
+      { id: 'lab_505', slot: 'eastWingNorthInner', label: 'Lab 505', kind: 'lab', aliases: ['505', 'lab 505'], doorLabel: 'Lab 505 door' },
+      { id: 'stairA_5', slot: 'westStairA', label: 'Stair A (G–5)', shortLabel: 'Stair A', stairGroup: 'A', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair a', 'stair a floor 5'], doorLabel: 'Stair A entrance', landingLabel: 'Stair A landing' },
+      { id: 'room_502', slot: 'centerSouth', label: 'Reading Room 502', kind: 'room', aliases: ['502', 'reading room 502'], doorLabel: 'Reading Room 502 door' },
+      { id: 'washroom_5', slot: 'centralSouthEast', label: 'Washroom (5)', kind: 'washroom', aliases: ['washroom', 'restroom', 'toilet'], doorLabel: 'Washroom (Floor 5) door' },
+      { id: 'stairB_5', slot: 'eastStairB', label: 'Stair B (G–5)', shortLabel: 'Stair B', stairGroup: 'B', kind: 'stairs', servedFloors: 'Floors G–5', aliases: ['stairs', 'stair b', 'stair b floor 5'], doorLabel: 'Stair B entrance', landingLabel: 'Stair B landing' },
     ],
   },
 }

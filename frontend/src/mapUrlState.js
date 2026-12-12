@@ -15,16 +15,24 @@ export const OUTDOOR_PLACES = Object.entries(destinations).map(([key, place]) =>
 
 export const ACADEMIC_INDOOR_PLACES = ACADEMIC_LEVELS.flatMap((level) =>
   INDOOR_FLOOR_PLANS[level].rooms
-    .filter((room) => room.kind !== 'stairs' && room.kind !== 'lift' && room.kind !== 'entrance')
-    .map((room) => ({
-      id: room.id,
-      buildingKey: 'blockA',
-      floor: level,
-      label: room.label,
-      subtitle: `Academic Block · ${level === 'G' ? 'Floor G' : `Floor ${level}`} · Sample`,
-      aliases: room.aliases ?? [],
-      kind: room.kind,
-    })),
+    .filter((room) => room.kind !== 'entrance')
+    .map((room) => {
+      const floorLabel = level === 'G' ? 'Floor G' : `Floor ${level}`
+      const servedText = room.servedFloors ? ` · Serves ${room.servedFloors}` : ''
+      const baseLabel = room.kind === 'stairs' || room.kind === 'lift'
+        ? `${room.shortLabel ?? room.label} (${floorLabel})`
+        : room.label
+      return {
+        id: room.id,
+        buildingKey: 'blockA',
+        floor: level,
+        label: baseLabel,
+        subtitle: `Academic Block · ${floorLabel}${servedText} · Sample`,
+        servedFloors: room.servedFloors ?? null,
+        aliases: room.aliases ?? [],
+        kind: room.kind,
+      }
+    }),
 )
 
 export const ADMIN_INDOOR_PLACES = Object.values(ADMIN_INTERIOR_PLANS).flatMap((plan) =>
@@ -49,8 +57,18 @@ export const NEAREST_WASHROOM_OPTION = {
   kind: 'nearest_washroom',
 }
 
+export const NEAREST_LIFT_OPTION = {
+  id: 'nearest_lift',
+  buildingKey: 'blockA',
+  label: 'Nearest mapped lift',
+  subtitle: 'Academic Block · Serves Floors G–2 · Sample',
+  aliases: ['lift', 'elevator', 'nearest lift', 'nearest mapped lift', 'nearest elevator'],
+  kind: 'nearest_lift',
+}
+
 export const ALL_PLACES = [
   NEAREST_WASHROOM_OPTION,
+  NEAREST_LIFT_OPTION,
   ...ACADEMIC_INDOOR_PLACES,
   ...ADMIN_INDOOR_PLACES,
   ...OUTDOOR_PLACES,
