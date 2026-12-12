@@ -1079,6 +1079,7 @@ export default function CampusModel({ selected, outdoorPoints, viewRequest, onSe
       }
       controls.update()
       renderer.render(scene, camera)
+      if (previewRef.current) return
       const visibleMarkers = []
       const viewWidth = host.clientWidth || 1
       const viewHeight = host.clientHeight || 1
@@ -1152,17 +1153,16 @@ export default function CampusModel({ selected, outdoorPoints, viewRequest, onSe
       {status === 'loading' && !preview && <p className="model-status" role="status">Loading sample campus…</p>}
       {status === 'webgl-error' && !preview && <p className="model-status" role="alert">The 3D view needs WebGL. Try a browser with hardware acceleration enabled.</p>}
       {status === 'load-error' && !preview && <p className="model-status" role="alert">The campus model could not load. Reload to try again.</p>}
-      {status === 'ready' && Object.entries(destinations).map(([key, { label }]) => (
+      {status === 'ready' && !preview && Object.entries(destinations).map(([key, { label }]) => (
         <button
           key={key}
           ref={(node) => { pins.current[key] = node }}
           className="map-pin"
           data-mode="icon"
           type="button"
-          tabIndex={preview ? -1 : undefined}
           aria-label={label}
           aria-pressed={selected === key}
-          onClick={preview ? undefined : () => onSelect(key)}
+          onClick={() => onSelect(key)}
         >
           <CategoryIcon category={MARKER_META[key]?.category} />
           <span className="pin-label">{label}</span>
