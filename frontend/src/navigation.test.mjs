@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ACADEMIC_LEVELS, ADMIN_INTERIOR_PLANS, INDOOR_FLOOR_PLANS } from './campusData.js'
+import {
+  CATEGORY_FILTERS,
+  isDestinationVisibleInFilter,
+  matchesCategoryFilter,
+} from './campusCategories.js'
 import { destinations } from './campusLocations.js'
-import { resolveInitialMapState } from './mapUrlState.js'
+import { ALL_PLACES, resolveInitialMapState } from './mapUrlState.js'
 import {
   findNearestWashroom,
   findRoute,
@@ -228,4 +233,87 @@ test('Landing card URL deep links initialize the expected /map state', () => {
   assert.equal(overviewState.destination, null)
   assert.equal(overviewState.query, '')
   assert.equal(overviewState.searchOpen, false)
+})
+
+test('All six hostels (H1-H4, G1-G2) are searchable by short code and full name and route to lane entrances', () => {
+  const shortCodes = [
+    ['h1', 'h1Hostel', 'H1 Hostel'],
+    ['h2', 'h2Hostel', 'H2 Hostel'],
+    ['h3', 'h3Hostel', 'H3 Hostel'],
+    ['h4', 'h4Hostel', 'H4 Hostel'],
+    ['g1', 'g1Hostel', 'G1 Hostel'],
+    ['g2', 'g2Hostel', 'G2 Hostel'],
+  ]
+
+  for (const [code, id, fullLabel] of shortCodes) {
+    const matchesCode = ALL_PLACES.filter((p) => (
+      p.label.toLowerCase().includes(code) ||
+      p.aliases?.some((a) => a.toLowerCase().includes(code))
+    ))
+    assert.ok(matchesCode.some((p) => p.id === id), `Short code ${code} should match ${id}`)
+
+    const matchesFull = ALL_PLACES.filter((p) => p.label.toLowerCase().includes(fullLabel.toLowerCase()))
+    assert.ok(matchesFull.some((p) => p.id === id), `Full name ${fullLabel} should match ${id}`)
+  }
+
+  // Main Gate -> H3 Hostel ends at H3 entrance [119, 92] behind the courts, not building center [129, 92]
+  const toH3 = findRoute('gate', 'h3Hostel')
+  assert.ok(toH3)
+  assert.equal(toH3.hasIndoorLeg, false)
+  assert.deepEqual(toH3.outdoorPoints[0], [0, -55.4])
+  assert.deepEqual(toH3.outdoorPoints.at(-1), [119, 92])
+  assert.ok(toH3.steps.some((s) => s.includes('H3 Hostel entrance')))
+
+  // H1 faces H3 directly across the Hostel Lane behind the courts
+  const h1ToH3 = findRoute('h1Hostel', 'h3Hostel')
+  assert.deepEqual(h1ToH3.outdoorPoints, [[104, 92], [111.5, 92], [119, 92]])
+
+  // Main Gate -> G2 Hostel ends at G2 entrance [-134, 31] behind Cricket Ground
+  const toG2 = findRoute('gate', 'g2Hostel')
+  assert.ok(toG2)
+  assert.equal(toG2.hasIndoorLeg, false)
+  assert.deepEqual(toG2.outdoorPoints[0], [0, -55.4])
+  assert.deepEqual(toG2.outdoorPoints.at(-1), [-134, 31])
+  assert.ok(toG2.steps.some((s) => s.includes('G2 Hostel entrance')))
+
+  // G1 -> Cricket Ground routes along the west spine to Cricket Ground pedestrian entrance [-93.5, -18]
+  const g1ToCricket = findRoute('g1Hostel', 'cricketGround')
+  assert.ok(g1ToCricket)
+  assert.equal(g1ToCricket.hasIndoorLeg, false)
+  assert.deepEqual(g1ToCricket.outdoorPoints[0], [-102, 31])
+  assert.deepEqual(g1ToCricket.outdoorPoints.at(-1), [-93.5, -18])
+  assert.ok(g1ToCricket.steps.some((s) => s.includes('Cricket Ground pedestrian entrance')))
+})
+
+test('Category filters group Academic, Hostels, Food & Dining, Sports, and Admin cleanly', () => {
+  assert.deepEqual(
+    CATEGORY_FILTERS.map((c) => c.label),
+    ['All', 'Academic', 'Hostels', 'Food & Dining', 'Sports', 'Admin'],
+  )
+
+  const hostelSearch = ALL_PLACES.filter((p) => (
+    matchesCategoryFilter(p, 'hostels') &&
+    (p.label.toLowerCase().includes('h3') || p.aliases?.some((a) => a.toLowerCase().includes('h3')))
+  ))
+  assert.deepEqual(hostelSearch.map((p) => p.id), ['h3Hostel'])
+
+  const hostelVisible = Object.keys(destinations).filter((key) => isDestinationVisibleInFilter(key, 'hostels', null))
+  assert.deepEqual(hostelVisible, ['h1Hostel', 'h2Hostel', 'h3Hostel', 'h4Hostel', 'g1Hostel', 'g2Hostel'])
+
+  const diningVisible = Object.keys(destinations).filter((key) => isDestinationVisibleInFilter(key, 'dining', null))
+  assert.deepEqual(diningVisible, ['cafeteria', 'cibusCafe', 'cafegram'])
+
+  const sportsVisible = Object.keys(destinations).filter((key) => isDestinationVisibleInFilter(key, 'sports', null))
+  assert.deepEqual(sportsVisible, ['footballGround', 'cricketGround', 'basketballCourt', 'volleyballCourt'])
+
+  const adminPlaces = ALL_PLACES.filter((p) => matchesCategoryFilter(p, 'admin')).map((p) => p.id)
+  assert.ok(adminPlaces.includes('library'))
+  assert.ok(adminPlaces.includes('blockB'))
+  assert.ok(adminPlaces.includes('admissions_office'))
+  assert.ok(adminPlaces.includes('accounts_office'))
+
+  const academicPlaces = ALL_PLACES.filter((p) => matchesCategoryFilter(p, 'academic')).map((p) => p.id)
+  assert.ok(academicPlaces.includes('blockA'))
+  assert.ok(academicPlaces.includes('lab_407'))
+  assert.ok(academicPlaces.includes('library_room'))
 })

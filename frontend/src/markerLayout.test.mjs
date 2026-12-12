@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as THREE from 'three'
+import { isDestinationVisibleInFilter } from './campusCategories.js'
 import { destinations } from './campusLocations.js'
 import {
   estimateLabelSize,
@@ -20,14 +21,21 @@ const ANCHORS = {
   centerPoint: new THREE.Vector3(0, 6.0, 5),
   parking: new THREE.Vector3(-47, 3.6, -44),
   footballGround: new THREE.Vector3(111, 4.5, -10),
+  cricketGround: new THREE.Vector3(-120, 3.5, -18),
   basketballCourt: new THREE.Vector3(98, 5.6, 45),
   volleyballCourt: new THREE.Vector3(125, 5.0, 45),
   gate4: new THREE.Vector3(84, 6.4, -55.4),
+  h1Hostel: new THREE.Vector3(94, 13.2, 92),
+  h2Hostel: new THREE.Vector3(94, 13.2, 138),
+  h3Hostel: new THREE.Vector3(129, 13.2, 92),
+  h4Hostel: new THREE.Vector3(129, 13.2, 138),
+  g1Hostel: new THREE.Vector3(-102, 13.2, 43),
+  g2Hostel: new THREE.Vector3(-134, 13.2, 43),
 }
 
 function projectForViewport(width, height, target, distance) {
   const aerial = new THREE.Vector3(0.34, 1.23, -1).normalize()
-  const camera = new THREE.PerspectiveCamera(42, width / height, 1.5, 1800)
+  const camera = new THREE.PerspectiveCamera(42, width / height, 1.5, 2600)
   camera.position.copy(target).addScaledVector(aerial, distance)
   camera.lookAt(target)
   camera.updateMatrixWorld(true)
@@ -68,7 +76,7 @@ test('Every destination in campusLocations has marker metadata', () => {
 })
 
 test('Default overview shows full labels only for Main Gate, Academic Block, and Center Point (CP)', () => {
-  const markers = projectForViewport(1280, 800, new THREE.Vector3(28, 0, 0), 275)
+  const markers = projectForViewport(1280, 800, new THREE.Vector3(-2, 10, 31), 430)
   const modes = resolveMarkerModes(markers, { zoomRatio: 1.0, selectedKey: null })
 
   for (const marker of markers) {
@@ -112,29 +120,45 @@ test('Mobile tight spacing prevents overlap between Volleyball/Basketball and Ci
   assertNoOverlappingLabels(cafeMarkers, cibusSelected)
 })
 
-test('Overview fit keeps Main Gate, Academic Block, Center Point and Gate 4 inside 320/390/430 and landscape viewports', () => {
+test('Overview fit keeps Main Gate, Academic Block, Center Point, Gate 4, Cricket Ground and both hostel zones inside viewports', () => {
   const viewports = [
-    [320, 568, 900],
-    [390, 844, 760],
-    [430, 932, 740],
-    [844, 390, 290],
-    [1280, 800, 290],
+    [320, 568, 1010],
+    [390, 844, 1221],
+    [430, 932, 1222],
+    [844, 390, 478],
+    [1280, 800, 478],
   ]
   for (const [w, h, dist] of viewports) {
-    const markers = projectForViewport(w, h, new THREE.Vector3(32, 0, 1), dist)
+    const markers = projectForViewport(w, h, new THREE.Vector3(1, 10, 49), dist)
     const keys = new Set(markers.map((m) => m.key))
     assert.ok(keys.has('gate'), `Missing gate at ${w}x${h}`)
     assert.ok(keys.has('blockA'), `Missing blockA at ${w}x${h}`)
     assert.ok(keys.has('centerPoint'), `Missing centerPoint at ${w}x${h}`)
     assert.ok(keys.has('gate4'), `Missing gate4 at ${w}x${h}`)
+    assert.ok(keys.has('cricketGround'), `Missing cricketGround at ${w}x${h}`)
+    assert.ok(keys.has('h4Hostel'), `Missing h4Hostel at ${w}x${h}`)
+    assert.ok(keys.has('g2Hostel'), `Missing g2Hostel at ${w}x${h}`)
 
     const modes = resolveMarkerModes(markers, { zoomRatio: 1.0, selectedKey: null })
     assert.equal(modes.gate, 'label')
     assert.equal(modes.gate4, 'icon')
+    assert.equal(modes.cricketGround, 'icon')
+    assert.equal(modes.h4Hostel, 'icon')
+    assert.equal(modes.g2Hostel, 'icon')
     if (w >= 1024) {
       assert.equal(modes.blockA, 'label')
       assert.equal(modes.centerPoint, 'label')
     }
     assertNoOverlappingLabels(markers, modes)
   }
+})
+
+test('Hostels filter expands non-overlapping hostel labels on 2D and 3D overviews', () => {
+  const markers = projectForViewport(1280, 800, new THREE.Vector3(1, 10, 49), 478)
+    .filter((m) => isDestinationVisibleInFilter(m.key, 'hostels', null))
+  assert.equal(markers.length, 6)
+
+  const modes = resolveMarkerModes(markers, { zoomRatio: 1.0, selectedKey: null, expandFiltered: true })
+  assertNoOverlappingLabels(markers, modes)
+  assert.ok(Object.values(modes).includes('label'))
 })

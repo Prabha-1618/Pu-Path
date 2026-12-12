@@ -59,6 +59,13 @@ export default function CategoryIcon({ category }) {
           <circle cx="10" cy="10" r="2.5" />
         </svg>
       )
+    case 'cricket':
+      return (
+        <svg {...props}>
+          <ellipse cx="10" cy="10" rx="6.8" ry="5.5" />
+          <rect x="8.8" y="6.8" width="2.4" height="6.4" rx="0.6" />
+        </svg>
+      )
     case 'basketball':
       return (
         <svg {...props}>
@@ -72,6 +79,13 @@ export default function CategoryIcon({ category }) {
           <circle cx="10" cy="10" r="7" />
           <path d="M10 10L10 3M10 10L4 13.5M10 10l6 3.5" />
           <path d="M6.2 4.6c1.5 1.8 2.8 3.6 3.8 5.4" />
+        </svg>
+      )
+    case 'hostel':
+      return (
+        <svg {...props}>
+          <rect x="3.5" y="4" width="13" height="13" rx="1.5" />
+          <path d="M7 8h2M11 8h2M7 11.5h2M11 11.5h2M8.5 17v-2.5h3V17" />
         </svg>
       )
     default:

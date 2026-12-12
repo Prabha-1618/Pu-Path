@@ -60,6 +60,12 @@ export const destinations = {
     bounds: { min: [88, 0.15, -44], max: [134, 2.5, 24] },
     outdoorNode: 'footballEntrance',
   },
+  cricketGround: {
+    label: 'Cricket Ground',
+    aliases: ['cricket', 'cricket ground', 'ground', 'pitch'],
+    bounds: { min: [-146, 0.15, -48], max: [-94, 1.5, 12] },
+    outdoorNode: 'cricketEntrance',
+  },
   basketballCourt: {
     label: 'Basketball Court',
     aliases: ['basketball', 'basketball court', 'court'],
@@ -71,5 +77,41 @@ export const destinations = {
     aliases: ['volleyball', 'volleyball court', 'court'],
     bounds: { min: [115, 0.15, 33], max: [135, 3.0, 57] },
     outdoorNode: 'volleyballEntrance',
+  },
+  h1Hostel: {
+    label: 'H1 Hostel',
+    aliases: ['h1', 'h1 hostel', 'hostel h1', 'hostel'],
+    bounds: { min: [85, 0.15, 76], max: [103, 11.2, 108] },
+    outdoorNode: 'h1Entrance',
+  },
+  h2Hostel: {
+    label: 'H2 Hostel',
+    aliases: ['h2', 'h2 hostel', 'hostel h2', 'hostel'],
+    bounds: { min: [85, 0.15, 122], max: [103, 11.2, 154] },
+    outdoorNode: 'h2Entrance',
+  },
+  h3Hostel: {
+    label: 'H3 Hostel',
+    aliases: ['h3', 'h3 hostel', 'hostel h3', 'hostel'],
+    bounds: { min: [120, 0.15, 76], max: [138, 11.2, 108] },
+    outdoorNode: 'h3Entrance',
+  },
+  h4Hostel: {
+    label: 'H4 Hostel',
+    aliases: ['h4', 'h4 hostel', 'hostel h4', 'hostel'],
+    bounds: { min: [120, 0.15, 122], max: [138, 11.2, 154] },
+    outdoorNode: 'h4Entrance',
+  },
+  g1Hostel: {
+    label: 'G1 Hostel',
+    aliases: ['g1', 'g1 hostel', 'hostel g1', 'hostel'],
+    bounds: { min: [-114, 0.15, 32], max: [-90, 11.2, 54] },
+    outdoorNode: 'g1Entrance',
+  },
+  g2Hostel: {
+    label: 'G2 Hostel',
+    aliases: ['g2', 'g2 hostel', 'hostel g2', 'hostel'],
+    bounds: { min: [-146, 0.15, 32], max: [-122, 11.2, 54] },
+    outdoorNode: 'g2Entrance',
   },
 }

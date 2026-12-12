@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import modelUrl from './assets/PU Path Sample Campus.glb?url'
 import puLogoUrl from './assets/poornima-university-logo.png'
 
+import { isDestinationVisibleInFilter } from './campusCategories'
 import { destinations } from './campusLocations'
 import CategoryIcon from './CategoryIcon'
 import { MARKER_META, resolveMarkerModes } from './markerLayout'
@@ -655,6 +656,212 @@ function makeGate4(maxAnisotropy) {
   return group
 }
 
+function makeHostelBlock({ name, x, z, width, depth, facing, mats }) {
+  const group = new THREE.Group()
+  group.name = name
+
+  const wallMat = mats.Uni_Brick ?? new THREE.MeshStandardMaterial({ color: '#a7644b', roughness: 0.85 })
+  const roofMat = mats.Roof_White ?? new THREE.MeshStandardMaterial({ color: '#ededeb', roughness: 0.75 })
+  const trimMat = mats.Roof_Slate ?? new THREE.MeshStandardMaterial({ color: '#57606a', roughness: 0.65 })
+  const glassMat = mats.Glass_Wall ?? new THREE.MeshStandardMaterial({ color: '#7ea5be', roughness: 0.25 })
+  const doorMat = mats.Front_Glass ?? new THREE.MeshStandardMaterial({ color: '#2e3d46', roughness: 0.2 })
+
+  const height = 9.6
+  const body = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), wallMat)
+  body.position.set(x, 0.15 + height / 2, z)
+  group.add(body)
+
+  const parapet = new THREE.Mesh(new THREE.BoxGeometry(width + 0.5, 0.45, depth + 0.5), trimMat)
+  parapet.position.set(x, 0.15 + height + 0.22, z)
+  group.add(parapet)
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.9, 0.3, depth + 0.9), roofMat)
+  roof.position.set(x, 0.15 + height + 0.58, z)
+  group.add(roof)
+
+  // Three-floor window bands offset cleanly from wall faces (zero z-fighting)
+  const isXFacing = facing === '-x' || facing === '+x'
+  const bandYLevels = [2.4, 5.2, 8.0]
+  if (isXFacing) {
+    const bandGeo = new THREE.BoxGeometry(0.12, 1.3, depth - 5)
+    for (const side of [-1, 1]) {
+      for (const by of bandYLevels) {
+        const band = new THREE.Mesh(bandGeo, glassMat)
+        band.position.set(x + side * (width / 2 + 0.06), by, z)
+        group.add(band)
+      }
+    }
+    const dir = facing === '-x' ? -1 : 1
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.8, 3.6), doorMat)
+    door.position.set(x + dir * (width / 2 + 0.09), 1.55, z)
+    group.add(door)
+
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.26, 5.4), roofMat)
+    canopy.position.set(x + dir * (width / 2 + 1.1), 3.35, z)
+    group.add(canopy)
+  } else {
+    const bandGeo = new THREE.BoxGeometry(width - 5, 1.3, 0.12)
+    for (const side of [-1, 1]) {
+      for (const by of bandYLevels) {
+        const band = new THREE.Mesh(bandGeo, glassMat)
+        band.position.set(x, by, z + side * (depth / 2 + 0.06))
+        group.add(band)
+      }
+    }
+    const door = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.8, 0.18), doorMat)
+    door.position.set(x, 1.55, z - depth / 2 - 0.09)
+    group.add(door)
+
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.26, 2.2), roofMat)
+    canopy.position.set(x, 3.35, z - depth / 2 - 1.1)
+    group.add(canopy)
+  }
+
+  return group
+}
+
+function makeHostelZones(mats) {
+  const group = new THREE.Group()
+  group.name = 'Hostel_Zones'
+
+  const earthMat = mats.Base_Earth ?? new THREE.MeshStandardMaterial({ color: '#8f7d68', roughness: 0.95 })
+  const lawnMat = mats.Lawn ?? new THREE.MeshStandardMaterial({ color: '#9bc36c', roughness: 0.95 })
+  const pathMat = mats.Pavement ?? new THREE.MeshStandardMaterial({ color: '#dbd7cf', roughness: 0.9 })
+  const roadMat = mats.Road_Asphalt ?? new THREE.MeshStandardMaterial({ color: '#79797b', roughness: 0.92 })
+  const roadEdgeMat = mats.Road_Edge ?? new THREE.MeshStandardMaterial({
+    color: '#efefe7',
+    roughness: 0.8,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  })
+
+  // 1. West extension (x: -156..-80, z: -70..72): Cricket Ground in front, G1 & G2 behind
+  const westRoadSlab = new THREE.Mesh(
+    new THREE.BoxGeometry(76, 2.0, 10),
+    [earthMat, earthMat, roadMat, earthMat, earthMat, earthMat],
+  )
+  westRoadSlab.position.set(-118, -1.0, -65)
+  group.add(westRoadSlab)
+
+  const westRoadEdge = new THREE.Mesh(new THREE.PlaneGeometry(76, 0.4), roadEdgeMat)
+  westRoadEdge.rotation.x = -Math.PI / 2
+  westRoadEdge.position.set(-118, 0.02, -60.3)
+  group.add(westRoadEdge)
+
+  const westFrontSidewalk = new THREE.Mesh(
+    new THREE.BoxGeometry(76, 2.15, 4),
+    [earthMat, earthMat, pathMat, earthMat, earthMat, earthMat],
+  )
+  westFrontSidewalk.position.set(-118, -0.925, -58)
+  group.add(westFrontSidewalk)
+
+  const westLawnSlab = new THREE.Mesh(
+    new THREE.BoxGeometry(76, 2.15, 128),
+    [earthMat, earthMat, lawnMat, earthMat, earthMat, earthMat],
+  )
+  westLawnSlab.position.set(-118, -0.925, 8)
+  group.add(westLawnSlab)
+
+  // West spine walkway (x: -89.5..-84.5, z: -56..25; top=0.19) + G-hostel promenade (z: 21..25)
+  const westSpine = new THREE.Mesh(new THREE.BoxGeometry(5, 0.04, 81), pathMat)
+  westSpine.position.set(-87, 0.17, -15.5)
+  group.add(westSpine)
+
+  const cricketPad = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.04, 6), pathMat)
+  cricketPad.position.set(-91.75, 0.17, -18)
+  group.add(cricketPad)
+
+  const gPromenade = new THREE.Mesh(new THREE.BoxGeometry(50.5, 0.04, 4), pathMat)
+  gPromenade.position.set(-114.75, 0.17, 23)
+  group.add(gPromenade)
+
+  for (const px of [-102, -134]) {
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(6, 0.04, 7), pathMat)
+    pad.position.set(px, 0.17, 28.5)
+    group.add(pad)
+  }
+
+  // Front Oval Cricket Ground (center: -120, -18; x: -146..-94, z: -48..12)
+  const cricketApronMat = new THREE.MeshStandardMaterial({ color: '#477b3d', roughness: 0.92 })
+  const cricketOutfieldMat = new THREE.MeshStandardMaterial({ color: '#4f9c4b', roughness: 0.88 })
+  const cricketBoundaryMat = new THREE.MeshBasicMaterial({ color: '#f7f9fc' })
+  const cricketPitchMat = new THREE.MeshStandardMaterial({ color: '#d7ba8c', roughness: 0.9 })
+  const stumpMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 })
+
+  const cricketOutfield = new THREE.Mesh(
+    new THREE.CylinderGeometry(1, 1, 0.06, 56),
+    [cricketApronMat, cricketOutfieldMat, cricketApronMat],
+  )
+  cricketOutfield.scale.set(26, 1, 30)
+  cricketOutfield.position.set(-120, 0.18, -18)
+  group.add(cricketOutfield)
+
+  const boundaryRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 0.935, 56), cricketBoundaryMat)
+  boundaryRing.rotation.x = -Math.PI / 2
+  boundaryRing.scale.set(26, 30, 1)
+  boundaryRing.position.set(-120, 0.22, -18)
+  group.add(boundaryRing)
+
+  const innerRing = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.585, 48), cricketBoundaryMat)
+  innerRing.rotation.x = -Math.PI / 2
+  innerRing.scale.set(26, 30, 1)
+  innerRing.position.set(-120, 0.22, -18)
+  group.add(innerRing)
+
+  const cricketPitch = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.025, 18), cricketPitchMat)
+  cricketPitch.position.set(-120, 0.215, -18)
+  group.add(cricketPitch)
+
+  const creaseGeo = new THREE.BoxGeometry(3.6, 0.01, 0.24)
+  const stumpGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.85, 8)
+  for (const creaseZ of [-25.0, -11.0]) {
+    const crease = new THREE.Mesh(creaseGeo, cricketBoundaryMat)
+    crease.position.set(-120, 0.23, creaseZ)
+    group.add(crease)
+
+    for (const sx of [-0.28, 0, 0.28]) {
+      const stump = new THREE.Mesh(stumpGeo, stumpMat)
+      stump.position.set(-120 + sx, 0.65, creaseZ + (creaseZ < -18 ? -0.9 : 0.9))
+      group.add(stump)
+    }
+  }
+
+  // G1 & G2 Hostels behind Cricket Ground, facing promenade (-z)
+  group.add(makeHostelBlock({ name: 'G1_Hostel', x: -102, z: 43, width: 24, depth: 22, facing: '-z', mats }))
+  group.add(makeHostelBlock({ name: 'G2_Hostel', x: -134, z: 43, width: 24, depth: 22, facing: '-z', mats }))
+
+  // 2. North-east hostel zone behind courts (x: 64..158, z: 72..168) for H1-H4 across Hostel Lane
+  const northHostelLawnSlab = new THREE.Mesh(
+    new THREE.BoxGeometry(94, 2.15, 96),
+    [earthMat, earthMat, lawnMat, earthMat, earthMat, earthMat],
+  )
+  northHostelLawnSlab.position.set(111, -0.925, 120)
+  group.add(northHostelLawnSlab)
+
+  // Hostel lane extending seamlessly from courtDivider (z=57) to z=158 (top=0.19)
+  const hHostelLane = new THREE.Mesh(new THREE.BoxGeometry(6, 0.04, 101), pathMat)
+  hHostelLane.position.set(111.5, 0.17, 107.5)
+  group.add(hHostelLane)
+
+  for (const pz of [92, 138]) {
+    const leftPad = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.04, 6), pathMat)
+    leftPad.position.set(105.75, 0.17, pz)
+    group.add(leftPad)
+
+    const rightPad = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.04, 6), pathMat)
+    rightPad.position.set(117.25, 0.17, pz)
+    group.add(rightPad)
+  }
+
+  group.add(makeHostelBlock({ name: 'H1_Hostel', x: 94, z: 92, width: 18, depth: 32, facing: '+x', mats }))
+  group.add(makeHostelBlock({ name: 'H2_Hostel', x: 94, z: 138, width: 18, depth: 32, facing: '+x', mats }))
+  group.add(makeHostelBlock({ name: 'H3_Hostel', x: 129, z: 92, width: 18, depth: 32, facing: '-x', mats }))
+  group.add(makeHostelBlock({ name: 'H4_Hostel', x: 129, z: 138, width: 18, depth: 32, facing: '-x', mats }))
+
+  return group
+}
+
 function disposeScene(scene) {
   const resources = new Set()
   scene.traverse((object) => {
@@ -669,18 +876,23 @@ function disposeScene(scene) {
   resources.forEach((resource) => resource.dispose())
 }
 
-export default function CampusModel({ selected, outdoorPoints, viewRequest, onSelect, preview = false }) {
+export default function CampusModel({ selected, outdoorPoints, viewRequest, onSelect, activeCategory = 'all', preview = false }) {
   const viewport = useRef(null)
   const pins = useRef({})
   const engine = useRef(null)
   const controlsRef = useRef(null)
   const previewRef = useRef(preview)
   const selectedRef = useRef(selected)
+  const activeCategoryRef = useRef(activeCategory)
   const [status, setStatus] = useState('loading')
 
   useEffect(() => {
     selectedRef.current = selected
   }, [selected])
+
+  useEffect(() => {
+    activeCategoryRef.current = activeCategory
+  }, [activeCategory])
 
   useEffect(() => {
     previewRef.current = preview
@@ -698,7 +910,7 @@ export default function CampusModel({ selected, outdoorPoints, viewRequest, onSe
     }
     const scene = new THREE.Scene()
     scene.background = new THREE.Color('#e8edf3')
-    const camera = new THREE.PerspectiveCamera(42, 1, 1.5, 1800)
+    const camera = new THREE.PerspectiveCamera(42, 1, 1.5, 2600)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.domElement.setAttribute('aria-label', 'Interactive sample campus 3D model')
     host.prepend(renderer.domElement)
@@ -711,7 +923,7 @@ export default function CampusModel({ selected, outdoorPoints, viewRequest, onSe
     renderer.domElement.style.touchAction = 'none'
     controls.maxPolarAngle = Math.PI / 2 - .07
     controls.minDistance = 14
-    controls.maxDistance = 1200
+    controls.maxDistance = 1600
     controls.target.set(0, 0, 0)
     camera.position.copy(aerial).multiplyScalar(320)
     controls.update()
@@ -788,6 +1000,7 @@ export default function CampusModel({ selected, outdoorPoints, viewRequest, onSe
       const mats = extractCampusMaterials(campus)
       const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
       campus.add(makeSportsArea(mats, maxAnisotropy))
+      campus.add(makeHostelZones(mats))
       campus.add(makeGate4(maxAnisotropy))
       campus.add(makeCibusCafe(mats))
       campus.add(makeCafegram(mats))
@@ -869,9 +1082,14 @@ export default function CampusModel({ selected, outdoorPoints, viewRequest, onSe
       const visibleMarkers = []
       const viewWidth = host.clientWidth || 1
       const viewHeight = host.clientHeight || 1
+      const currentCategory = activeCategoryRef.current
       for (const [key, { anchor }] of Object.entries(locations)) {
         const pin = pins.current[key]
         if (!pin) continue
+        if (!isDestinationVisibleInFilter(key, currentCategory, selectedRef.current)) {
+          pin.hidden = true
+          continue
+        }
         projected.copy(anchor).project(camera)
         const isHidden = Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1 || Math.abs(projected.z) > 1
         pin.hidden = isHidden
@@ -885,7 +1103,11 @@ export default function CampusModel({ selected, outdoorPoints, viewRequest, onSe
       }
       const currentDistance = camera.position.distanceTo(controls.target)
       const zoomRatio = overviewDistance > 0 && currentDistance > 0 ? overviewDistance / currentDistance : 1
-      const modes = resolveMarkerModes(visibleMarkers, { zoomRatio, selectedKey: selectedRef.current })
+      const modes = resolveMarkerModes(visibleMarkers, {
+        zoomRatio,
+        selectedKey: selectedRef.current,
+        expandFiltered: currentCategory !== 'all',
+      })
       for (const { key } of visibleMarkers) {
         const pin = pins.current[key]
         const nextMode = modes[key]

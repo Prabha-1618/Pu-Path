@@ -12,6 +12,7 @@ export const MARKER_META = {
   library: { category: 'building', priority: 75, minZoom: 1.2 },
   cafeteria: { category: 'cafe', priority: 72, minZoom: 1.2 },
   footballGround: { category: 'football', priority: 70, minZoom: 1.2 },
+  cricketGround: { category: 'cricket', priority: 68, minZoom: 1.2 },
   parking: { category: 'parking', priority: 68, minZoom: 1.2 },
   gate4: { category: 'gate', priority: 66, minZoom: 1.45 },
 
@@ -19,6 +20,13 @@ export const MARKER_META = {
   cafegram: { category: 'cafe', priority: 45, minZoom: 1.45 },
   basketballCourt: { category: 'basketball', priority: 42, minZoom: 1.45 },
   volleyballCourt: { category: 'volleyball', priority: 40, minZoom: 1.45 },
+
+  h1Hostel: { category: 'hostel', priority: 52, minZoom: 1.35 },
+  h2Hostel: { category: 'hostel', priority: 52, minZoom: 1.35 },
+  h3Hostel: { category: 'hostel', priority: 50, minZoom: 1.35 },
+  h4Hostel: { category: 'hostel', priority: 50, minZoom: 1.35 },
+  g1Hostel: { category: 'hostel', priority: 52, minZoom: 1.35 },
+  g2Hostel: { category: 'hostel', priority: 52, minZoom: 1.35 },
 }
 
 export function estimateLabelSize(label) {
@@ -48,7 +56,7 @@ function boxesOverlap(a, b) {
  * - At closer zoom levels, higher-priority pins expand to full labels only if their label boxes do
  *   not overlap already-placed labels or higher-priority icons.
  */
-export function resolveMarkerModes(projectedMarkers, { zoomRatio = 1, selectedKey = null } = {}) {
+export function resolveMarkerModes(projectedMarkers, { zoomRatio = 1, selectedKey = null, expandFiltered = false } = {}) {
   const modes = {}
   const ranked = [...projectedMarkers].sort((a, b) => {
     if (a.key === selectedKey) return -1
@@ -65,7 +73,7 @@ export function resolveMarkerModes(projectedMarkers, { zoomRatio = 1, selectedKe
     const meta = MARKER_META[marker.key] ?? { priority: 0, minZoom: 1.5 }
     const isSelected = marker.key === selectedKey
     const isOverviewPin = OVERVIEW_LABEL_KEYS.has(marker.key)
-    const eligibleByZoom = isSelected || isOverviewPin || zoomRatio >= meta.minZoom
+    const eligibleByZoom = isSelected || isOverviewPin || expandFiltered || zoomRatio >= meta.minZoom
     const iconBox = getMarkerBox(marker.x, marker.y, 32, 32, 3)
 
     if (!eligibleByZoom) {
