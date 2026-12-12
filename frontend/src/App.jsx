@@ -3,14 +3,17 @@ import CampusMap2D from './CampusMap2D'
 import CampusModel from './CampusModel'
 import IndoorFloorView from './IndoorFloorView'
 import { CATEGORY_FILTERS, matchesCategoryFilter } from './campusCategories'
-import { ADMIN_INTERIOR_PLANS } from './campusData'
+import { ADMIN_INTERIOR_PLANS, ACADEMIC_LEVELS, INDOOR_FLOOR_PLANS } from './campusData'
 import { destinations } from './campusLocations'
 import { ALL_PLACES, getPlaceById, resolveInitialMapState } from './mapUrlState'
 import {
+  findNearestLift,
   findNearestWashroom,
   findRoute,
+  getLiftsWithDistances,
   getWashroomsWithDistances,
   INDOOR_ROOM_INDEX,
+  suggestOutdoorStartFromCoords,
 } from './navigation'
 import appIcon from './assets/PU Path App Icon.svg'
 import wordmark from './assets/pupath-wordmark.svg'
@@ -20,12 +23,25 @@ import './App.css'
 const START_OPTIONS = [
   { id: 'gate', label: 'Main Gate' },
   { id: 'gate4', label: 'Gate No. 4' },
-  { id: 'blockA', label: 'Academic Block (Entrance)' },
+  { id: 'blockA', label: 'Academic Block (Ramp Entrance)' },
+  { id: 'library_room', label: 'Library door (Floor G)' },
+  { id: 'reception', label: 'Reception (Floor G)' },
+  { id: 'stairA_G', label: 'Stair A landing (Floor G)' },
+  { id: 'stairB_G', label: 'Stair B landing (Floor G)' },
+  { id: 'stairA_1', label: 'Stair A landing (Floor 1)' },
+  { id: 'stairB_1', label: 'Stair B landing (Floor 1)' },
+  { id: 'stairA_2', label: 'Stair A landing (Floor 2)' },
+  { id: 'stairB_2', label: 'Stair B landing (Floor 2)' },
+  { id: 'stairA_3', label: 'Stair A landing (Floor 3)' },
+  { id: 'stairB_3', label: 'Stair B landing (Floor 3)' },
+  { id: 'stairA_4', label: 'Stair A landing (Floor 4)' },
+  { id: 'stairB_4', label: 'Stair B landing (Floor 4)' },
+  { id: 'lab_307', label: 'Lab 307 (Floor 3)' },
   { id: 'lab_407', label: 'Lab 407 (Floor 4)' },
+  { id: 'room_401', label: 'Classroom 401 (Floor 4)' },
   { id: 'lab_207', label: 'Lab 207 (Floor 2)' },
   { id: 'room_101', label: 'Classroom 101 (Floor 1)' },
   { id: 'computer_lab', label: 'Computer Lab (Floor 1)' },
-  { id: 'library_room', label: 'Library (Floor G)' },
   { id: 'admissions_office', label: 'Admissions Office (Admin 1)' },
   { id: 'accounts_office', label: 'Accounts Office (Admin 2)' },
   { id: 'cafeteria', label: 'PU Canteen' },
@@ -80,6 +96,8 @@ function App({ onNavigate }) {
     resolveInitialMapState(typeof window !== 'undefined' ? window.location.search : ''),
   )
   const [startId, setStartId] = useState('gate')
+  const [startConfirmedByUser, setStartConfirmedByUser] = useState(false)
+  const [locationPrompt, setLocationPrompt] = useState(null)
   const [avoidStairs, setAvoidStairs] = useState(false)
   const [mapMode, setMapMode] = useState('3d')
   const [activeCategory, setActiveCategory] = useState('all')
@@ -123,6 +141,14 @@ function App({ onNavigate }) {
     () => findNearestWashroom(startId, { avoidStairs }),
     [startId, avoidStairs],
   )
+  const liftsByFloor = useMemo(
+    () => getLiftsWithDistances(startId, { avoidStairs }),
+    [startId, avoidStairs],
+  )
+  const nearestLift = useMemo(
+    () => findNearestLift(startId, { avoidStairs }),
+    [startId, avoidStairs],
+  )
 
   const activeRoute = useMemo(() => {
     if (!destination) return null
@@ -138,15 +164,123 @@ function App({ onNavigate }) {
     )
   ))
 
-  function selectPlace(place) {
+  function getManualLocationLandmarks(floorChoice) {
+    if (floorChoice === 'outdoor') {
+      return ['gate', 'gate4', 'blockA', 'centerPoint', 'cafeteria', 'parking']
+        .map((id) => ({ id, label: destinations[id].label }))
+    }
+    if (ADMIN_INTERIOR_PLANS[floorChoice]) {
+      return ADMIN_INTERIOR_PLANS[floorChoice].rooms.map((r) => ({ id: r.id, label: r.label }))
+    }
+    const plan = INDOOR_FLOOR_PLANS[floorChoice] ?? INDOOR_FLOOR_PLANS.G
+    return plan.rooms.map((r) => ({ id: r.id, label: r.shortLabel ? `${r.shortLabel} (${r.label})` : r.label }))
+  }
+
+  function applyConfirmedStart(nextStart, { confirmedByUser = false, openIndoorIfApplicable = false } = {}) {
+    setStartId(nextStart)
+    setStartConfirmedByUser(confirmedByUser)
+    setLocationPrompt(null)
+
+    if (destination) {
+      const nextRoute = findRoute(nextStart, destination.id, { avoidStairs })
+      if (nextRoute?.noStepFreeRoute) {
+        setFloorView(false)
+      } else if (nextRoute?.hasIndoorLeg && (nextRoute.outdoorPoints.length === 0 || openIndoorIfApplicable || floorView)) {
+        setActiveBuildingKey(nextRoute.initialBuildingKey ?? 'blockA')
+        if (nextRoute.initialFloor) setActiveFloor(nextRoute.initialFloor)
+        setFloorView(true)
+        setSheetCollapsed(true)
+      }
+      return
+    }
+
+    if (openIndoorIfApplicable && INDOOR_ROOM_INDEX[nextStart]) {
+      const room = INDOOR_ROOM_INDEX[nextStart]
+      setActiveBuildingKey(room.buildingKey)
+      setActiveFloor(room.level)
+      setFloorView(true)
+    }
+  }
+
+  function handleUseMyLocation() {
+    const defaultFloor = floorView ? activeFloor : (INDOOR_ROOM_INDEX[startId]?.level ?? 'G')
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationPrompt({
+        status: 'manual',
+        message: 'Browser location unavailable — choose your floor and a nearby landmark below.',
+        floorChoice: defaultFloor,
+      })
+      return
+    }
+    setLocationPrompt({
+      status: 'loading',
+      message: 'Requesting browser location…',
+      floorChoice: defaultFloor,
+    })
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        if (floorView || INDOOR_ROOM_INDEX[startId]) {
+          setLocationPrompt({
+            status: 'manual',
+            message: 'Indoors: GPS cannot verify your exact floor or room. Pick your floor and nearby landmark below.',
+            floorChoice: defaultFloor,
+          })
+          return
+        }
+        const suggestion = suggestOutdoorStartFromCoords(
+          pos.coords.latitude,
+          pos.coords.longitude,
+          pos.coords.accuracy,
+        )
+        if (suggestion.reliable) {
+          setLocationPrompt({
+            status: 'confirm-outdoor',
+            message: `Nearby outdoor landmark (${suggestion.accuracyMeters} m GPS, demo campus mapping):`,
+            suggestedId: suggestion.suggestedId,
+            suggestedLabel: suggestion.suggestedLabel,
+            floorChoice: 'outdoor',
+          })
+          return
+        }
+        const reasonMessage = suggestion.reason === 'poor-accuracy'
+          ? `Low GPS accuracy (~${suggestion.accuracyMeters} m) — choose your floor and a nearby landmark below.`
+          : 'Outside demo campus bounds — choose your floor and a nearby landmark below.'
+        setLocationPrompt({
+          status: 'manual',
+          message: reasonMessage,
+          floorChoice: defaultFloor,
+        })
+      },
+      (error) => {
+        setLocationPrompt({
+          status: 'manual',
+          message: error?.code === 1
+            ? 'Location permission denied — choose your floor and a nearby landmark below.'
+            : 'Unable to get GPS fix — choose your floor and a nearby landmark below.',
+          floorChoice: defaultFloor,
+        })
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 },
+    )
+  }
+
+  function selectPlace(place, { keepCurrentFloor = false } = {}) {
     setDestination(place)
     setSearchOpen(false)
     setFiltersOpen(false)
+    setLocationPrompt(null)
     setQuery(place.label)
-    setFloorView(false)
-    setSheetCollapsed(false)
 
     const nextRoute = findRoute(startId, place.id, { avoidStairs })
+    const startIndoorsOnly = Boolean(
+      nextRoute && !nextRoute.noStepFreeRoute && nextRoute.hasIndoorLeg && nextRoute.outdoorPoints.length === 0,
+    )
+    const stayOnIndoor = Boolean(
+      keepCurrentFloor && nextRoute && !nextRoute.noStepFreeRoute && nextRoute.hasIndoorLeg,
+    )
+    setFloorView(startIndoorsOnly || stayOnIndoor)
+    setSheetCollapsed(startIndoorsOnly || stayOnIndoor)
+
     setActiveBuildingKey(nextRoute?.initialBuildingKey ?? (ADMIN_INTERIOR_PLANS[place.buildingKey] ? place.buildingKey : 'blockA'))
     if (nextRoute?.initialFloor) {
       setActiveFloor(nextRoute.initialFloor)
@@ -179,8 +313,12 @@ function App({ onNavigate }) {
     const nextStart =
       destination.id === 'nearest_washroom'
         ? (nearestWashroom?.id ?? 'gate')
-        : destination.id
+        : destination.id === 'nearest_lift'
+          ? (nearestLift?.id ?? 'gate')
+          : destination.id
     setStartId(nextStart)
+    setStartConfirmedByUser(Boolean(INDOOR_ROOM_INDEX[nextStart]))
+    setLocationPrompt(null)
     setDestination(null)
     setQuery('')
     setFloorView(false)
@@ -195,10 +333,14 @@ function App({ onNavigate }) {
   const showWashroomList = Boolean(
     destination && (destination.kind === 'nearest_washroom' || destination.kind === 'washroom'),
   )
+  const showLiftList = Boolean(
+    destination && (destination.kind === 'nearest_lift' || destination.kind === 'lift'),
+  )
   const canSetAsStart = Boolean(
     destination &&
     destination.id !== startId &&
-    (destination.id !== 'nearest_washroom' || Boolean(nearestWashroom)),
+    (destination.id !== 'nearest_washroom' || Boolean(nearestWashroom)) &&
+    (destination.id !== 'nearest_lift' || Boolean(nearestLift)),
   )
 
   return (
@@ -243,6 +385,10 @@ function App({ onNavigate }) {
           onSelectLevel={setActiveFloor}
           onBackToMap={() => setFloorView(false)}
           activeRoute={activeRoute}
+          startId={startId}
+          startConfirmedByUser={startConfirmedByUser}
+          onDirectionsToRoom={(roomPlace) => selectPlace(roomPlace, { keepCurrentFloor: true })}
+          onStartFromRoom={(roomId) => applyConfirmedStart(roomId, { confirmedByUser: true, openIndoorIfApplicable: true })}
         />
       )}
 
@@ -317,6 +463,10 @@ function App({ onNavigate }) {
                     subtitle = nearestWashroom
                       ? `Floor ${nearestWashroom.level} · ~${nearestWashroom.distanceMeters} m walking from ${getStartLabel(startId)}`
                       : `No mapped step-free washroom from ${getStartLabel(startId)}`
+                  } else if (place.kind === 'nearest_lift') {
+                    subtitle = nearestLift
+                      ? `Academic Block · Floor ${nearestLift.level} · Serves Floors G–2 · ~${nearestLift.distanceMeters} m walking from ${getStartLabel(startId)}`
+                      : `No mapped step-free lift route from ${getStartLabel(startId)}`
                   } else if (place.kind === 'washroom') {
                     const match = washroomsByFloor.find((w) => w.id === place.id)
                     const distText = Number.isFinite(match?.distanceMeters)
@@ -416,8 +566,18 @@ function App({ onNavigate }) {
 
       {!destination && startId !== 'gate' && (
         <div className="start-pill" role="status">
-          <span>Start: {getStartLabel(startId)}</span>
-          <button type="button" onClick={() => setStartId('gate')}>Reset</button>
+          <span>
+            Start: {getStartLabel(startId)}{startConfirmedByUser ? ' (user-confirmed)' : ''}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setStartId('gate')
+              setStartConfirmedByUser(false)
+            }}
+          >
+            Reset
+          </button>
         </div>
       )}
 
@@ -464,6 +624,11 @@ function App({ onNavigate }) {
                     Nearest by walking: Floor {nearestWashroom.level} (~{nearestWashroom.distanceMeters} m)
                   </p>
                 )}
+                {destination.kind === 'nearest_lift' && nearestLift && (
+                  <p className="dest-subtitle">
+                    Nearest mapped lift: Floor {nearestLift.level} (~{nearestLift.distanceMeters} m · Floors G–2 only)
+                  </p>
+                )}
               </div>
               <div className="sheet-header-actions">
                 <button
@@ -488,21 +653,124 @@ function App({ onNavigate }) {
                 value={startId}
                 onChange={(event) => {
                   const nextStart = event.target.value
+                  setStartConfirmedByUser(false)
+                  setLocationPrompt(null)
                   setStartId(nextStart)
                   const nextRoute = findRoute(nextStart, destination.id, { avoidStairs })
                   if (nextRoute?.noStepFreeRoute) {
                     setFloorView(false)
+                  } else if (nextRoute?.hasIndoorLeg && nextRoute.outdoorPoints.length === 0) {
+                    setActiveBuildingKey(nextRoute.initialBuildingKey ?? 'blockA')
+                    if (nextRoute.initialFloor) setActiveFloor(nextRoute.initialFloor)
+                    setFloorView(true)
+                    setSheetCollapsed(true)
                   } else if (floorView && nextRoute?.initialFloor) {
                     setActiveBuildingKey(nextRoute.initialBuildingKey ?? 'blockA')
                     setActiveFloor(nextRoute.initialFloor)
                   }
                 }}
               >
+                {!START_OPTIONS.some((opt) => opt.id === startId) && (
+                  <option value={startId}>{getStartLabel(startId)}</option>
+                )}
                 {START_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>{opt.label}</option>
                 ))}
               </select>
             </label>
+
+            <div className="location-assist">
+              <button
+                type="button"
+                className="use-location-btn"
+                onClick={handleUseMyLocation}
+              >
+                Use my location
+              </button>
+              {startConfirmedByUser && (
+                <span className="user-confirmed-tag" role="status">
+                  User-confirmed start (not live GPS)
+                </span>
+              )}
+            </div>
+
+            {locationPrompt && (
+              <div className="location-prompt" role="region" aria-label="Confirm starting location">
+                <div className="location-prompt-head">
+                  <p>{locationPrompt.message}</p>
+                  <button
+                    type="button"
+                    className="location-prompt-close"
+                    aria-label="Dismiss location prompt"
+                    onClick={() => setLocationPrompt(null)}
+                  >
+                    ×
+                  </button>
+                </div>
+
+                {locationPrompt.status === 'confirm-outdoor' && (
+                  <div className="location-confirm-actions">
+                    <button
+                      type="button"
+                      className="location-confirm-btn"
+                      onClick={() => applyConfirmedStart(locationPrompt.suggestedId, { confirmedByUser: true })}
+                    >
+                      {`Confirm ${locationPrompt.suggestedLabel}`}
+                    </button>
+                    <button
+                      type="button"
+                      className="location-manual-switch"
+                      onClick={() => setLocationPrompt((prev) => ({
+                        ...prev,
+                        status: 'manual',
+                        message: 'Choose your floor or outdoor landmark below:',
+                      }))}
+                    >
+                      Choose floor / landmark instead
+                    </button>
+                  </div>
+                )}
+
+                {locationPrompt.status === 'manual' && (
+                  <div className="location-manual-picker">
+                    <label className="location-floor-select">
+                      <span>Floor / area</span>
+                      <select
+                        aria-label="Choose your current floor or outdoor area"
+                        value={locationPrompt.floorChoice}
+                        onChange={(event) => setLocationPrompt((prev) => ({
+                          ...prev,
+                          floorChoice: event.target.value,
+                        }))}
+                      >
+                        <option value="outdoor">Outdoor Campus</option>
+                        {ACADEMIC_LEVELS.map((lvl) => (
+                          <option key={lvl} value={lvl}>
+                            {`Academic Block · ${lvl === 'G' ? 'Floor G' : `Floor ${lvl}`}`}
+                          </option>
+                        ))}
+                        <option value="library">Admin 1 (Floor G)</option>
+                        <option value="blockB">Admin 2 (Floor G)</option>
+                      </select>
+                    </label>
+                    <div className="location-landmark-grid">
+                      {getManualLocationLandmarks(locationPrompt.floorChoice).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => applyConfirmedStart(item.id, {
+                            confirmedByUser: true,
+                            openIndoorIfApplicable: locationPrompt.floorChoice !== 'outdoor',
+                          })}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <label className="step-free-toggle">
               <input
@@ -514,6 +782,11 @@ function App({ onNavigate }) {
                   const nextRoute = findRoute(startId, destination.id, { avoidStairs: nextAvoid })
                   if (nextRoute?.noStepFreeRoute) {
                     setFloorView(false)
+                  } else if (nextRoute?.hasIndoorLeg && nextRoute.outdoorPoints.length === 0) {
+                    setActiveBuildingKey(nextRoute.initialBuildingKey ?? 'blockA')
+                    if (nextRoute.initialFloor) setActiveFloor(nextRoute.initialFloor)
+                    setFloorView(true)
+                    setSheetCollapsed(true)
                   } else if (floorView && nextRoute?.initialFloor) {
                     setActiveBuildingKey(nextRoute.initialBuildingKey ?? 'blockA')
                     setActiveFloor(nextRoute.initialFloor)
@@ -565,6 +838,32 @@ function App({ onNavigate }) {
                         <span>Floor {w.level}</span>
                         <small>
                           {reachable ? `${w.distanceMeters} m${isNearest ? ' · Nearest' : ''}` : 'No step-free route'}
+                        </small>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {showLiftList && (
+              <div className="washroom-list" aria-label="Mapped lift landings (Floors G–2)">
+                <p className="washroom-heading">Mapped lift landings (Floors G–2 only)</p>
+                <div className="washroom-grid">
+                  {liftsByFloor.map((l) => {
+                    const reachable = Number.isFinite(l.distanceMeters)
+                    const isNearest = nearestLift?.id === l.id
+                    return (
+                      <button
+                        key={l.id}
+                        type="button"
+                        disabled={!reachable}
+                        className={isNearest ? 'is-nearest' : undefined}
+                        onClick={() => selectPlace(getPlaceById(l.id))}
+                      >
+                        <span>Floor {l.level}</span>
+                        <small>
+                          {reachable ? `${l.distanceMeters} m${isNearest ? ' · Nearest' : ''}` : 'No step-free route'}
                         </small>
                       </button>
                     )

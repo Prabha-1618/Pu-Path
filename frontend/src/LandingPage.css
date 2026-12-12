@@ -308,7 +308,10 @@ body:has(.landing-page) {
   font-size: .78rem;
 }
 
-.preview-scale-floor .floor-subtitle {
+.preview-scale-floor .floor-subtitle,
+.preview-scale-floor .floor-step-strip,
+.preview-scale-floor .floor-advance-btn,
+.preview-scale-floor .floor-back-btn {
   display: none;
 }
 
